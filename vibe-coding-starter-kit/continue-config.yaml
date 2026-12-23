@@ -1,0 +1,12 @@
+# Example only: validate against the Continue version installed in VS Code.
+name: Local AI Development
+version: 0.0.1
+schema: v1
+models:
+  - name: Qwen Coder Local
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://localhost:11434
+    roles:
+      - chat
+      - edit
