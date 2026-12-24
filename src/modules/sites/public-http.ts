@@ -6,9 +6,6 @@ const headers = { "Cache-Control": "no-store" };
 type Db = ReturnType<typeof createClient>;
 const shared = globalThis as typeof globalThis & { communeDb?: Db };
 
-// Server-side binding only. No implicit app origin or client-supplied delivery URL.
-export const delivery: { origin?: string } = {};
-
 function failure(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status, headers });
 }

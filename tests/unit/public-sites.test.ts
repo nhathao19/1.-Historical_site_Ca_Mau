@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GET as list } from "../../src/app/api/communes/[slug]/sites/route";
 import { GET as detail } from "../../src/app/api/sites/[slug]/route";
 import { mediaUrl } from "../../src/modules/media/delivery";
-import { delivery } from "../../src/modules/sites/public-http";
 import { nextCursor, readPage } from "../../src/modules/sites/public-page";
 
 const db = vi.hoisted(() => ({ commune: { findUnique: vi.fn() }, site: { findUnique: vi.fn() } }));
@@ -17,7 +16,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetAllMocks();
   Reflect.deleteProperty(globalThis, "communeDb");
-  delete delivery.origin;
 });
 
 test("opaque cursor binds both sort fields to the commune and enforces page bounds", () => {
@@ -42,19 +40,20 @@ test("delivery URL encodes key segments and rejects missing, unsafe or foreign p
   for (const key of ["", "/a", "../a", "a/./b", "https://other/a", "a\\b"]) {
     expect(() => mediaUrl(origin, key)).toThrow();
   }
-  for (const base of [undefined, "http://localhost", origin + "/path", origin + "?q", "invalid"]) {
+  for (const base of [undefined, "", "http://localhost", origin + "/", origin + "/path", origin + "?q", "invalid"]) {
     expect(() => mediaUrl(base, "a")).toThrow();
   }
 });
 
 test("a missing delivery configuration fails safely only for selected media", async () => {
+  vi.stubEnv("MEDIA_DELIVERY_ORIGIN", undefined);
   const row = { ...site, media: [{ objectKey: "private/a", mediaType: "IMAGE" }] };
   db.site.findUnique.mockResolvedValue(row);
   const response = await detail(request, { params });
   expect(response.status).toBe(503);
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect((await response.json()).error.code).toBe("STORAGE_UNAVAILABLE");
-  delivery.origin = origin;
+  vi.stubEnv("MEDIA_DELIVERY_ORIGIN", origin);
   const success = await detail(request, { params });
   expect((await success.json()).data.media).toEqual([{ type: "IMAGE", url: origin + "/private/a" }]);
 });

@@ -1,7 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { GET as list } from "../../src/app/api/communes/[slug]/sites/route";
 import { GET as detail } from "../../src/app/api/sites/[slug]/route";
-import { delivery } from "../../src/modules/sites/public-http";
 import type { PrismaClient } from "../../src/generated/prisma/client";
 import { withSites } from "./fixture";
 
@@ -18,7 +17,7 @@ test("public route handlers against isolated PostgreSQL", () => withSites(async 
   const shared = globalThis as typeof globalThis & { communeDb?: PrismaClient };
   if (shared.communeDb) throw Error("Đã có kết nối khác.");
   vi.stubEnv("DATABASE_URL", url);
-  delivery.origin = origin;
+  vi.stubEnv("MEDIA_DELIVERY_ORIGIN", origin);
   try {
     const { communes: [active, empty, inactive], sites, media, milestones } = fixture;
     const { id, name, slug } = active;
@@ -60,11 +59,15 @@ test("public route handlers against isolated PostgreSQL", () => withSites(async 
         altText: media[i].altText, displayOrder: media[i].displayOrder,
       })),
     } });
-    delete delivery.origin;
-    expect(await get(detail, sites[1].slug)).toEqual({ data: { ...data(1), milestones: [], media: [] } });
-    expect((await get(list, slug, "", 503)).error.code).toBe("STORAGE_UNAVAILABLE");
+    for (const value of [undefined, "", "http://127.0.0.1", origin + "/path"]) {
+      vi.stubEnv("MEDIA_DELIVERY_ORIGIN", value);
+      const query = "?url=" + encodeURIComponent(origin);
+      expect(await get(detail, sites[1].slug)).toEqual({ data: { ...data(1), milestones: [], media: [] } });
+      expect((await get(list, empty.slug)).items).toEqual([]);
+      expect((await get(list, slug, query, 503)).error.code).toBe("STORAGE_UNAVAILABLE");
+      expect((await get(detail, sites[0].slug, query, 503)).error.code).toBe("STORAGE_UNAVAILABLE");
+    }
   } finally {
-    delete delivery.origin;
     vi.unstubAllEnvs();
     const db = Reflect.get(globalThis, "communeDb") as PrismaClient | undefined;
     delete shared.communeDb;
