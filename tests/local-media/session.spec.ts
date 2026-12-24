@@ -1,40 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { fixtures } from "./fixtures";
 import { require as loadTs } from "tsx/cjs/api";
 import { localPublic, localRoot, localBucket, demoKey } from "../../src/modules/media/delivery";
 import { cleanupDelayMs } from "../../src/modules/media/storage";
 
 const { withFixture }: typeof import("../auth-fixture") = loadTs("../auth-fixture.ts", __filename);
 const { withCommunes }: typeof import("../admin-sites/fixture") = loadTs("../admin-sites/fixture.ts", __filename);
-
-async function fixtures(page: Page) {
-  return page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 192;
-    canvas.height = 108;
-    const ctx = canvas.getContext("2d")!;
-    const stream = canvas.captureStream(15);
-    if (stream.getAudioTracks().length) throw Error();
-    const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8" });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = event => chunks.push(event.data);
-    const finished = new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
-    recorder.start();
-    for (let i = 0; i < 36; i++) {
-      ctx.fillStyle = "#075aa8";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#f4c44d";
-      ctx.fillRect(4 + 4 * i, 25, 36, 60);
-      await new Promise(resolve => setTimeout(resolve, 70));
-    }
-    recorder.stop();
-    await finished;
-    stream.getTracks().forEach(track => track.stop());
-    return {
-      image: Array.from(atob(canvas.toDataURL().split(",")[1]), c => c.charCodeAt(0)),
-      video: Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer())),
-    };
-  });
-}
 
 test("admin to learner via real local R2, including expiry and retry", async ({ page, baseURL }) => {
   test.setTimeout(480000);
