@@ -167,3 +167,13 @@
   .tradition blockquote br { display: none; }
   .tradition blockquote { font-size: 20px; padding: 18px 10px; }
 }
+
+/* Local reading cards are educational resources, not mapped site records. */
+.unitReadings { border-bottom: 1px solid var(--line); }
+.unitReadings h3 { padding: 14px 20px 4px; font-size: 15px; color: var(--ink); font-weight: 700; }
+.unitReadings > p { padding: 0 20px 8px; color: #526982; font-size: 13px; line-height: 1.45; }
+.unitReadings .siteCard .placeholder { background: #fff3d6; color: #123a70; width: 48px; height: 48px; }
+.unitReadings .siteCard .placeholder svg { width: 24px; height: 24px; }
+.unitReadings .siteGroupLabel { border-top: 1px solid var(--line); background: #f7f9fc; padding-bottom: 12px; }
+.unitArticle { border-top: 1px solid var(--line); scroll-margin-top: 24px; }
+#llvt-ca-mau { scroll-margin-top: 24px; }

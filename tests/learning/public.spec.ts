@@ -57,7 +57,7 @@ test("real catalog with 64 areas, keyboard, detail panel and tradition", async (
   await shot(page, "selected");
   await page.getByRole("link", { name: "Truyền thống", exact: true }).click();
   await expect(page.locator("blockquote")).toContainText("Quyết thắng");
-  await expect(page.locator("footer a")).toHaveCount(2);
+  await expect(page.locator("#llvt-ca-mau footer a")).toHaveCount(2);
   await shot(page, "tradition");
 });
 
@@ -213,4 +213,25 @@ test("site 404, network failure and retry with optional fields absent", async ({
   await page.getByRole("button", { name: "Thử lại" }).click();
   await expect(page.getByRole("heading", { name: "Tư liệu thử" })).toBeVisible();
   await expect(page.locator("figure,video,article section,.address")).toHaveCount(0);
+});
+
+test("Tân Thành displays two tradition readings separately from three seeded heritage sites", async ({ checked: page }) => {
+  await page.goto("/?xa=phuong-tan-thanh");
+  await ready(page);
+  await expect(page.locator(".unitReadings .siteCard")).toHaveCount(2);
+  await expect(page.locator(".unitReadings")).toContainText("không phải địa điểm tham quan");
+  for (const slug of ["cai-nhuc-tan-thanh", "dinh-than-tan-thanh", "dinh-than-tan-dinh"]) {
+    await expect(page.locator('.results > a[href="/di-tich/' + slug + '"]')).toBeVisible();
+  }
+  await page.locator(".unitReadings a[href='/truyen-thong#trung-doan-896']").click();
+  await expect(page.locator("#trung-doan-896 h2").first()).toHaveText("Trung đoàn Bộ binh 896");
+  await expect(page.locator("#trung-doan-896 footer a")).toHaveCount(2);
+  await page.goto("/?xa=phuong-tan-thanh");
+  await page.locator(".unitReadings a[href='/truyen-thong#llvt-ca-mau']").click();
+  await expect(page.locator("#llvt-ca-mau blockquote")).toContainText("Quyết thắng");
+  await page.goto("/di-tich/cai-nhuc-tan-thanh");
+  await expect(page.locator(".address")).toContainText("Nguyễn Văn Lang");
+  await page.goto("/?xa=xa-da-bac");
+  await ready(page);
+  await expect(page.locator(".unitReadings")).toHaveCount(0);
 });

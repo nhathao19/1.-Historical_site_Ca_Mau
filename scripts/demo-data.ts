@@ -49,6 +49,35 @@ export const entries: Entry[] = [
       ["27/7/2026", "Khánh thành tượng bia tri ân Tiểu đoàn U Minh 2."]],
     sources: ["https://baocamau.vn/khanh-thanh-tuong-bia-tri-an-tieu-doan-u-minh-2-anh-hung-a131023.html"],
   },
+
+  {
+    sourceCode: "32025", commune: "Phường Tân Thành", slug: "cai-nhuc-tan-thanh",
+    name: "Di tích lịch sử cách mạng Cái Nhúc – Tân Thành",
+    address: "Đường Nguyễn Văn Lang, khóm 4, phường Tân Thành",
+    introduction: "Di tích ghi dấu quá trình khai phá, lập làng và truyền thống cách mạng của người dân Tân Thành.",
+    value: "Tri ân tiền nhân, tìm hiểu lịch sử địa phương và trách nhiệm giữ gìn di sản quê hương.",
+    dates: [["1930", "Chi bộ Đảng xã Tân Thành được thành lập."],
+      ["12/11/2023", "Khánh thành nhà tưởng niệm."],
+      ["14/01/2026", "Di tích được xếp hạng cấp tỉnh theo Quyết định 102/QĐ-UBND."],
+      ["03/02/2026", "Công bố quyết định xếp hạng di tích."]],
+    sources: ["https://tanthanh.camau.gov.vn/van-hoa-xa-hoi/le-cong-bo-xep-hang-di-tich-lich-su-cap-tinh-di-tich-lich-su-cach-mang-cai-nhuc-tan-thanh-128662",
+      "https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/c%C3%A1i-nh%C3%BAc-t%C3%A2n-th%C3%A0nh"],
+  },
+  {
+    sourceCode: "32025", commune: "Phường Tân Thành", slug: "dinh-than-tan-thanh", name: "Đình thần Tân Thành",
+    introduction: "Đình thần Tân Thành gìn giữ nét sinh hoạt cộng đồng và kiến trúc đình làng Nam Bộ.",
+    value: "Tìm hiểu vai trò của đình làng trong đời sống cộng đồng và gìn giữ bản sắc văn hóa địa phương.",
+    dates: [["1925", "Đình được tu sửa theo kiến trúc đình làng Nam Bộ."],
+      ["06/02/2009", "Đình được xếp hạng di tích cấp tỉnh theo Quyết định 185/QĐ-UBND."]],
+    sources: ["https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/%C4%91%C3%ACnh-th%E1%BA%A7n-t%C3%A2n-th%C3%A0nh"],
+  },
+  {
+    sourceCode: "32025", commune: "Phường Tân Thành", slug: "dinh-than-tan-dinh", name: "Đình thần Tân Định",
+    introduction: "Đình thần Tân Định còn được gọi là Đình Ông Cọp, gắn với sinh hoạt tín ngưỡng và lễ Kỳ Yên.",
+    value: "Khám phá truyền thống sinh hoạt văn hóa cộng đồng và ý thức bảo tồn di sản.",
+    dates: [["21/09/2023", "Đình được xếp hạng di tích cấp tỉnh theo Quyết định 1690/QĐ-UBND."]],
+    sources: ["https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/%C4%91%C3%ACnh-th%E1%BA%A7n-t%C3%A2n-%C4%91%E1%BB%8Bnh"],
+  },
 ];
 
 export class DemoError extends Error {}
@@ -57,8 +86,7 @@ type Area = { id: string; sourceCode: string; isActive: boolean; name: string };
 type Existing = { slug: string; communeId: string };
 
 export function planDemo(areas: Area[], existing: Existing[], input = entries) {
-  if (areas.length !== 64 || input.length !== 5 || new Set(input.map(e => e.slug)).size !== 5 ||
-      new Set(input.map(e => e.sourceCode)).size !== 5) throw new DemoError("Thiếu dữ liệu hoặc trùng slug/mã địa bàn.");
+  if (areas.length !== 64 || input.length !== entries.length || new Set(input.map(e => e.slug)).size !== entries.length) throw new DemoError("Thiếu dữ liệu hoặc trùng slug/mã địa bàn.");
   return input.map(entry => {
     const matches = areas.filter(a => a.sourceCode === entry.sourceCode);
     const area = matches[0];

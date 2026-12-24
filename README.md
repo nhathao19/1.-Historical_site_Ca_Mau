@@ -95,7 +95,7 @@ npm run typecheck
 npm run build
 ```
 
-## Nạp năm điểm cho demo cục bộ
+## Nạp tám điểm cho demo cục bộ
 
 Sau khi sinh Prisma Client, chạy migration và nạp địa giới A-03, chạy tại thư mục gốc dự án bằng PowerShell.
 
@@ -105,5 +105,5 @@ node_modules\.bin\tsx.cmd scripts/demo-seed.ts --apply
 ```
 
 Bỏ cờ tương đương `--dry-run` (transaction chỉ đọc). Kiểm tra danh sách `WOULD_CREATE` trước khi áp dụng.
-Lệnh chỉ nhận DB `ca_mau_a03_dev` tại 127.0.0.1:5432 do `ca_mau_dev` sở hữu. Phải khớp 64 địa bàn đang hoạt động và đúng năm mã cùng tên trong [dữ liệu demo](scripts/demo-data.ts).
-Lần đầu tạo tối đa năm di tích công khai cùng chín mốc lịch sử, không có media. Chạy lại sẽ `SKIP` slug đã tồn tại ở đúng địa bàn, kể cả di tích đã xóa mềm. Slug thuộc địa bàn khác sẽ chặn cả đợt. Lệnh không cập nhật, xóa hay khôi phục bản ghi.
+Lệnh chỉ nhận DB `ca_mau_a03_dev` tại 127.0.0.1:5432 do `ca_mau_dev` sở hữu. Phải khớp 64 địa bàn đang hoạt động và đúng sáu mã địa bàn cùng tên trong [dữ liệu demo](scripts/demo-data.ts).
+Lần đầu tạo tối đa tám di tích, công trình tưởng niệm công khai cùng mười sáu mốc lịch sử, không có media. Chạy lại sẽ `SKIP` slug đã tồn tại ở đúng địa bàn, kể cả di tích đã xóa mềm. Slug thuộc địa bàn khác sẽ chặn cả đợt. Lệnh không cập nhật, xóa hay khôi phục bản ghi.
