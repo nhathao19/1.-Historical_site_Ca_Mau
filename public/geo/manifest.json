@@ -1,0 +1,35 @@
+{
+  "boundaryVersion": "ca-mau-2026.10.8-v1",
+  "provinceCode": "96",
+  "provinceName": "Cà Mau",
+  "source": "tinhthanhpho.com",
+  "sourceUrl": "https://tinhthanhpho.com/data/wards-96.geojson",
+  "sourceVersion": "2026.10.8",
+  "sourceSha256": "13d95d5d63366ac6d527adcbe2b681255b608a772df5d93eda8fecabaec8c2b1",
+  "normalizedFile": "ca-mau-2026.10.8-v1.geojson",
+  "normalizedSha256": "94387c3e833a9eec2193f5c60c3824597e891b276502c26a958a3880891a374a",
+  "featureCount": 64,
+  "geometryParts": 88,
+  "geometryTypes": {
+    "Polygon": 59,
+    "MultiPolygon": 5
+  },
+  "codeField": "properties.code",
+  "nameField": "properties.name",
+  "license": "CC BY 4.0",
+  "attribution": "Ranh giới tham khảo từ tinhthanhpho.com · CC BY 4.0 · Đã chuẩn hóa chiều vẽ và bỏ điểm lặp. Nguồn hình học và thông báo MIT: LICENSE-thanglequoc.txt.",
+  "normalization": [
+    "Oriented exterior rings counter-clockwise and interior rings clockwise per RFC 7946",
+    "Removed 4 consecutive duplicate coordinates"
+  ],
+  "sourceLicenseNotice": "LICENSE-thanglequoc.txt",
+  "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+  "downloadedAt": "2026-12-24T01:02:32Z",
+  "generatedAt": "2026-10-06T08:19:16+00:00",
+  "upstream": "https://github.com/thanglequoc/vietnamese-provinces-database",
+  "originalMap": "https://sapnhap.bando.com.vn/",
+  "interpretedCRS": "OGC:CRS84 (RFC 7946, WGS 84, longitude/latitude)",
+  "reference": "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45430/57441-1-2025921-92219-2025-qd-ttg.pdf#page=77",
+  "sourceApprovedOn": "2026-12-24",
+  "normalizedBytes": 1351486
+}

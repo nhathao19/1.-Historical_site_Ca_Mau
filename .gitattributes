@@ -1,0 +1,4 @@
+public/geo/*.geojson -text
+public/geo/LICENSE-thanglequoc.txt -text
+data/references/*.csv -text
+prisma/migrations/**/*.sql text eol=lf

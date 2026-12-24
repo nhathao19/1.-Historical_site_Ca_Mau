@@ -1,0 +1,65 @@
+﻿index,officialCode,officialName,sourceCode,sourceName,geometryType,polygonCount,coordinateCount,duplicateAdjacentPoints,match
+1,31825,Phường Bạc Liêu,31825,Phường Bạc Liêu,Polygon,1,554,0,MATCH
+2,31834,Phường Vĩnh Trạch,31834,Phường Vĩnh Trạch,Polygon,1,395,0,MATCH
+3,31840,Phường Hiệp Thành,31840,Phường Hiệp Thành,Polygon,1,1062,0,MATCH
+4,31843,Xã Hồng Dân,31843,Xã Hồng Dân,Polygon,1,924,0,MATCH
+5,31849,Xã Ninh Quới,31849,Xã Ninh Quới,Polygon,1,621,0,MATCH
+6,31858,Xã Vĩnh Lộc,31858,Xã Vĩnh Lộc,Polygon,1,1272,0,MATCH
+7,31864,Xã Ninh Thạnh Lợi,31864,Xã Ninh Thạnh Lợi,Polygon,1,939,0,MATCH
+8,31867,Xã Phước Long,31867,Xã Phước Long,Polygon,1,641,0,MATCH
+9,31876,Xã Vĩnh Phước,31876,Xã Vĩnh Phước,Polygon,1,571,0,MATCH
+10,31882,Xã Vĩnh Thanh,31882,Xã Vĩnh Thanh,Polygon,1,760,0,MATCH
+11,31885,Xã Phong Hiệp,31885,Xã Phong Hiệp,Polygon,1,553,0,MATCH
+12,31891,Xã Hòa Bình,31891,Xã Hòa Bình,Polygon,1,1051,0,MATCH
+13,31894,Xã Châu Thới,31894,Xã Châu Thới,Polygon,1,1059,0,MATCH
+14,31900,Xã Vĩnh Lợi,31900,Xã Vĩnh Lợi,Polygon,1,1236,0,MATCH
+15,31906,Xã Hưng Hội,31906,Xã Hưng Hội,Polygon,1,1196,0,MATCH
+16,31918,Xã Vĩnh Mỹ,31918,Xã Vĩnh Mỹ,Polygon,1,812,0,MATCH
+17,31927,Xã Vĩnh Hậu,31927,Xã Vĩnh Hậu,Polygon,1,1683,0,MATCH
+18,31942,Phường Giá Rai,31942,Phường Giá Rai,Polygon,1,803,0,MATCH
+19,31951,Phường Láng Tròn,31951,Phường Láng Tròn,Polygon,1,747,0,MATCH
+20,31957,Xã Phong Thạnh,31957,Xã Phong Thạnh,Polygon,1,647,0,MATCH
+21,31972,Xã Gành Hào,31972,Xã Gành Hào,Polygon,1,475,0,MATCH
+22,31975,Xã Đông Hải,31975,Xã Đông Hải,Polygon,1,830,0,MATCH
+23,31985,Xã Long Điền,31985,Xã Long Điền,Polygon,1,891,0,MATCH
+24,31988,Xã An Trạch,31988,Xã An Trạch,Polygon,1,430,0,MATCH
+25,31993,Xã Định Thành,31993,Xã Định Thành,Polygon,1,904,0,MATCH
+26,32002,Phường An Xuyên,32002,Phường An Xuyên,Polygon,1,921,0,MATCH
+27,32014,Phường Lý Văn Lâm,32014,Phường Lý Văn Lâm,Polygon,1,520,0,MATCH
+28,32025,Phường Tân Thành,32025,Phường Tân Thành,Polygon,1,476,0,MATCH
+29,32041,Phường Hòa Thành,32041,Phường Hòa Thành,Polygon,1,812,0,MATCH
+30,32044,Xã Nguyễn Phích,32044,Xã Nguyễn Phích,Polygon,1,701,0,MATCH
+31,32047,Xã U Minh,32047,Xã U Minh,Polygon,1,693,0,MATCH
+32,32059,Xã Khánh An,32059,Xã Khánh An,Polygon,1,493,0,MATCH
+33,32062,Xã Khánh Lâm,32062,Xã Khánh Lâm,Polygon,1,824,0,MATCH
+34,32065,Xã Thới Bình,32065,Xã Thới Bình,Polygon,1,783,1,MATCH
+35,32069,Xã Biển Bạch,32069,Xã Biển Bạch,Polygon,1,617,0,MATCH
+36,32071,Xã Trí Phải,32071,Xã Trí Phải,Polygon,1,836,1,MATCH
+37,32083,Xã Tân Lộc,32083,Xã Tân Lộc,Polygon,1,1002,0,MATCH
+38,32092,Xã Hồ Thị Kỷ,32092,Xã Hồ Thị Kỷ,Polygon,1,753,0,MATCH
+39,32095,Xã Trần Văn Thời,32095,Xã Trần Văn Thời,Polygon,1,776,0,MATCH
+40,32098,Xã Sông Đốc,32098,Xã Sông Đốc,MultiPolygon,4,1065,0,MATCH
+41,32104,Xã Đá Bạc,32104,Xã Đá Bạc,MultiPolygon,3,919,0,MATCH
+42,32110,Xã Khánh Bình,32110,Xã Khánh Bình,Polygon,1,587,0,MATCH
+43,32119,Xã Khánh Hưng,32119,Xã Khánh Hưng,Polygon,1,861,0,MATCH
+44,32128,Xã Cái Nước,32128,Xã Cái Nước,Polygon,1,1150,0,MATCH
+45,32134,Xã Lương Thế Trân,32134,Xã Lương Thế Trân,Polygon,1,779,0,MATCH
+46,32137,Xã Tân Hưng,32137,Xã Tân Hưng,Polygon,1,859,0,MATCH
+47,32140,Xã Hưng Mỹ,32140,Xã Hưng Mỹ,Polygon,1,891,0,MATCH
+48,32152,Xã Đầm Dơi,32152,Xã Đầm Dơi,Polygon,1,1451,0,MATCH
+49,32155,Xã Tạ An Khương,32155,Xã Tạ An Khương,Polygon,1,1032,0,MATCH
+50,32161,Xã Trần Phán,32161,Xã Trần Phán,Polygon,1,1026,0,MATCH
+51,32167,Xã Tân Thuận,32167,Xã Tân Thuận,MultiPolygon,2,1393,1,MATCH
+52,32182,Xã Quách Phẩm,32182,Xã Quách Phẩm,Polygon,1,925,0,MATCH
+53,32185,Xã Thanh Tùng,32185,Xã Thanh Tùng,Polygon,1,782,0,MATCH
+54,32188,Xã Tân Tiến,32188,Xã Tân Tiến,Polygon,1,1810,1,MATCH
+55,32191,Xã Năm Căn,32191,Xã Năm Căn,Polygon,1,584,0,MATCH
+56,32201,Xã Đất Mới,32201,Xã Đất Mới,Polygon,1,972,0,MATCH
+57,32206,Xã Tam Giang,32206,Xã Tam Giang,Polygon,1,1613,0,MATCH
+58,32212,Xã Cái Đôi Vàm,32212,Xã Cái Đôi Vàm,MultiPolygon,10,1099,0,MATCH
+59,32214,Xã Phú Mỹ,32214,Xã Phú Mỹ,Polygon,1,923,0,MATCH
+60,32218,Xã Phú Tân,32218,Xã Phú Tân,Polygon,1,1173,0,MATCH
+61,32227,Xã Nguyễn Việt Khái,32227,Xã Nguyễn Việt Khái,Polygon,1,1325,0,MATCH
+62,32236,Xã Tân Ân,32236,Xã Tân Ân,Polygon,1,2232,0,MATCH
+63,32244,Xã Phan Ngọc Hiển,32244,Xã Phan Ngọc Hiển,Polygon,1,2640,0,MATCH
+64,32248,Xã Đất Mũi,32248,Xã Đất Mũi,MultiPolygon,10,2250,0,MATCH
