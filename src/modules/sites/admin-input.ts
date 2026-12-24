@@ -19,7 +19,7 @@ export function uuid(value: unknown, field = "id") {
   return value.toLowerCase();
 }
 
-function object(raw: unknown, fields: string[], path: string): Record<string, unknown> {
+export function object(raw: unknown, fields: string[], path: string): Record<string, unknown> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
       Object.keys(raw).some(key => !fields.includes(key))) {
     invalid(path, "Dữ liệu không hợp lệ hoặc có trường không được phép.");
@@ -27,7 +27,7 @@ function object(raw: unknown, fields: string[], path: string): Record<string, un
   return raw as Record<string, unknown>;
 }
 
-function text(raw: unknown, field: string, max?: number) {
+export function text(raw: unknown, field: string, max?: number) {
   if (typeof raw !== "string" || raw.includes("\0") || /[\uD800-\uDFFF]/u.test(raw)) {
     invalid(field, "Giá trị văn bản không hợp lệ.");
   }

@@ -35,7 +35,7 @@ test("concurrent slugs, atomic milestone rollback, media deletion and retries", 
       expect(edited.milestones.map(m => m.title)).toEqual([edited.name, edited.name]);
 
       await db.siteMedia.createMany({ data: (["READY", "PENDING", "FAILED", "DELETING"] as const).map((status, i) => ({
-        siteId: id, objectKey: prefix + "/" + i, mediaType: "IMAGE", status,
+        siteId: id, createdAt: new Date(Date.now() - 600000), objectKey: prefix + "/" + i, mediaType: "IMAGE", status,
         displayOrder: i, mimeType: "image/png", sizeBytes: BigInt(50),
       })) });
       const noProvider = await deleteSite(db, id);
@@ -73,7 +73,7 @@ test("concurrent slugs, atomic milestone rollback, media deletion and retries", 
       expect(final.media.map(m => m.cleanupAttemptCount)).toEqual([2, 3, 3, 2]);
 
       const other = created[1].data.id;
-      await db.siteMedia.create({ data: { siteId: other, objectKey: prefix + "/race",
+      await db.siteMedia.create({ data: { siteId: other, createdAt: new Date(Date.now() - 600000), objectKey: prefix + "/race",
         status: "READY", mediaType: "IMAGE", displayOrder: 0, mimeType: "image/png", sizeBytes: BigInt(10) } });
       let nestedStatus = 0;
       const delayedFailure = await deleteSite(db, other, { async remove() {

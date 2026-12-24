@@ -49,3 +49,48 @@ Vitest integration thực hiện hai lần nhập trên dev và tạo rồi dọ
 - [Importer](src/modules/communes/commune-import.ts) ghép mã chuỗi, không đổi UUID hay slug đã cấp.
 - [Máy chủ kiểm tra](scripts/map-check.ts) cung cấp MapLibre và số di tích công khai theo xã cho Playwright.
 - [Nguồn ranh giới](https://tinhthanhpho.com/data/wards-96.geojson) theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Đã đổi chiều vòng ngoài và bỏ bốn tọa độ lặp. Giữ [thông báo MIT](public/geo/LICENSE-thanglequoc.txt) khi phân phối.
+
+## Media A-05.4 trên máy phát triển
+
+Các route dưới `/api/admin/media` dùng phiên A-04, origin trùng `APP_ORIGIN`, `X-Admin-Request: 1` và `Content-Type: application/json`. Giới hạn JSON là 8 KiB. Chỉ gửi metadata qua Next.js. Không ghi cookie, khóa hoặc URL đã ký vào log, Git hay ảnh chụp.
+
+### Thiết lập phía server
+
+- Dùng [mẫu biến môi trường](.env.example). Giữ `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` ở server. Chỉ cấp quyền đọc và ghi object cần thiết trong đúng bucket riêng. [SDK v3](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/) dùng region `auto` và endpoint `https://<account>.r2.cloudflarestorage.com`. Không mở public bucket. `MEDIA_DELIVERY_ORIGIN` là origin HTTPS riêng cho URL phân phối.
+- Đề xuất cho demo là `MEDIA_IMAGE_MAX_BYTES=10485760` (10 MiB, JPEG/PNG/WebP) và `MEDIA_VIDEO_MAX_BYTES=52428800` (50 MiB, MP4/WebM). Đây là ngưỡng kỹ thuật điều chỉnh theo môi trường. Thiếu ngưỡng tương ứng hoặc cấu hình ký sẽ trả `503`. Không có cấu hình storage thì xác minh tệp mới cũng trả `503`.
+- [CORS của bucket](https://developers.cloudflare.com/r2/buckets/cors/) chỉ cho đúng origin của trình duyệt, gồm cả cổng, phương thức `PUT` và hai header `Content-Type`, `If-None-Match`. Không dùng wildcard. Ví dụ dưới đây chỉ khớp khi `APP_ORIGIN` là `http://127.0.0.1:3000`.
+
+```json
+[{
+  "AllowedOrigins": ["http://127.0.0.1:3000"],
+  "AllowedMethods": ["PUT"],
+  "AllowedHeaders": ["Content-Type", "If-None-Match"]
+}]
+```
+
+### Giao thức và dọn tệp
+
+1. `POST /api/admin/media/upload-intents` nhận `siteId`, `mediaType`, `mimeType`, `sizeBytes` và tùy chọn `fileName`, `altText`. Tệp mới có thứ tự 0. Tên tệp chỉ dùng để kiểm tra đầu vào. Khi nhận `201`, dùng [URL ký sẵn](https://developers.cloudflare.com/r2/api/s3/presigned-urls/) trong 300 giây. Gửi nguyên File/Blob bằng PUT cùng `requiredHeaders`, không kèm cookie hoặc FormData. Trình duyệt tự đặt `Content-Length` theo số byte đã ký. [If-None-Match](https://developers.cloudflare.com/r2/api/s3/conditional-operations/) có giá trị `*` để ngăn ghi đè khi key còn tồn tại.
+2. `POST /api/admin/media/{id}/complete` với `{}` đối chiếu HEAD với DB. Chỉ `READY` được hiển thị. Nếu thiếu object, thử lại sau khi PUT xong. Sai MIME hoặc kích thước sẽ chuyển `FAILED`, cần DELETE để dọn rồi tạo intent mới. HEAD kiểm tra metadata, chưa kiểm định nội dung nhị phân.
+3. `PATCH /api/admin/media/{id}` sửa `altText` hoặc `displayOrder` khi đã READY. Gửi `null` để xóa mô tả. Trường bỏ qua giữ nguyên.
+4. `DELETE /api/admin/media/{id}` hoặc xóa di tích ẩn media ngay. Chờ tối thiểu 300 + 60 giây từ `createdAt` trước khi xóa object để hạn chế dùng lại URL. Khi nhận `202`, gọi lại DELETE sau khoảng chờ hoặc khi storage phục hồi. `200` sau khi đã xác nhận object vắng mặt. Không có worker tự dọn.
+
+Chưa bật production. Cần kiểm tra trực tiếp CORS, chữ ký PUT, HEAD, DELETE và quyền R2 trong môi trường được phép. PUT khởi động trước khi URL hết hạn có thể hoàn tất muộn kể cả sau HEAD. Cần quy trình đối soát object mồ côi, upload bỏ dở và cache CDN trước khi phát hành. Xác thực production A-04 vẫn đóng.
+
+### Kiểm tra ngoại tuyến
+
+Chạy lần lượt trong PowerShell với DB test riêng `ca_mau_a04_test` đã migration, ban đầu trống. Playwright chỉ dùng loopback. Chế độ ký tạo thông tin thử ngẫu nhiên, không gửi request đến R2.
+
+```powershell
+npm test
+node_modules\.bin\vitest.cmd run --no-file-parallelism tests/media/db.test.ts tests/admin-sites/db.test.ts tests/sites-db
+$env:A054_OFFLINE_SIGN='0'
+node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
+$env:A054_OFFLINE_SIGN='1'
+node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
+Remove-Item Env:A054_OFFLINE_SIGN
+node_modules\.bin\playwright.cmd test --config playwright.admin-sites.config.ts
+npm run lint
+npm run typecheck
+npm run build
+```
