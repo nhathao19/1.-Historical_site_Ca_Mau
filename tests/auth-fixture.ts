@@ -17,8 +17,10 @@ export async function withFixture(run: (db: ReturnType<typeof createClient>, nam
       const removed = await db.admin.deleteMany({ where: { id: "primary", username: name } });
       if (removed.count !== 1) throw Error("Cần kiểm tra fixture.");
     }
-  } catch {
-    // Suppress database and browser diagnostics which could contain credentials or cookies.
-    throw Error("Không hoàn tất ca kiểm thử A-04. Kiểm tra DB test, điều kiện và fixture.");
+  } catch (error) {
+    // Report test line numbers only. Driver messages can include credentials or cookies.
+    const locations = error instanceof Error
+      ? error.stack?.match(/session\.(?:spec|test)\.ts:\d+:\d+/g) : null;
+    throw Error("Không hoàn tất ca kiểm thử A-04. " + (locations?.join(", ") ?? "Kiểm tra DB test và fixture."));
   } finally { await db.$disconnect(); }
 }

@@ -74,3 +74,27 @@ test("simultaneous issue and recovery leave no valid old session", () => withFix
   if (issued) expect(await store.read(digest(issued.token))).toBeNull();
   expect(await db.adminSession.count({ where: { revokedAt: null } })).toBe(0);
 }));
+
+test("recovery rolls back both credential and session changes on failure", () => withFixture(async (db, name, pass) => {
+  const store = authStore(db);
+  const before = (await store.credentials())!;
+  const issued = (await store.issue(before))!;
+  let updated = 0;
+  const failing = db.$extends({
+    query: {
+      adminSession: {
+        async updateMany({ args, query }) {
+          updated = (await query(args)).count;
+          throw Error("A04 rollback probe");
+        },
+      },
+    },
+  });
+  await expect(provision(failing as unknown as typeof db, "recover", name, secret()))
+    .rejects.toThrow("A04 rollback probe");
+  expect(updated).toBe(1);
+  const after = (await store.credentials())!;
+  expect(after.passwordHash === before.passwordHash).toBe(true);
+  expect(await checkPassword(after.passwordHash, pass)).toBe(true);
+  expect(await store.read(digest(issued.token))).toEqual(issued.data);
+}));
