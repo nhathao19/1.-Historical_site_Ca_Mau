@@ -1,0 +1,38 @@
+import type { PrismaClient } from "../../generated/prisma/client";
+
+export interface ObjectRemoval {
+  // Idempotent. Return true only when the object is confirmed absent.
+  remove(objectKey: string): Promise<boolean>;
+}
+
+const unavailable = "Chưa cấu hình dịch vụ lưu trữ.";
+const unconfirmed = "Chưa xác nhận được việc xóa tệp.";
+
+export function safeCleanupError(value: string | null) {
+  return value === null || value === unavailable ? value : unconfirmed;
+}
+
+// Call after committing DELETING. Never hold a database lock during storage I/O.
+export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: ObjectRemoval) {
+  const pending = await db.siteMedia.findMany({
+    where: { siteId, status: "DELETING", objectDeletedAt: null },
+    select: { id: true, objectKey: true },
+  });
+  for (const { id, objectKey } of pending) {
+    let removed = false;
+    try { removed = await storage?.remove(objectKey) === true; }
+    catch { /* Provider messages can contain private object names and credentials. */ }
+
+    // A concurrent retry that already confirmed removal must never be overwritten.
+    await db.siteMedia.updateMany({
+      where: { id, siteId, objectKey, status: "DELETING", objectDeletedAt: null },
+      data: {
+        cleanupAttemptCount: { increment: 1 },
+        ...(removed
+          ? { objectDeletedAt: new Date(), lastStorageError: null }
+          : { lastStorageError: storage ? unconfirmed : unavailable }),
+      },
+    });
+  }
+  return db.siteMedia.count({ where: { siteId, objectDeletedAt: null } });
+}
