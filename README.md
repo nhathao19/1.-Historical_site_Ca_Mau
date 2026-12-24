@@ -2,6 +2,10 @@
 
 Ứng dụng Next.js cho tra cứu di tích Cà Mau. A-03 bổ sung PostgreSQL, Prisma và bộ nạp địa giới. Trang chủ vẫn là khung A-02. Xem [biên bản A-03](A-03-handover-status.md) để biết kết quả và tình trạng đóng gói.
 
+## Đăng nhập quản trị A-04
+
+Xem [hướng dẫn cấu hình, kiểm thử và khôi phục](src/modules/auth/README.md) cùng [kết quả thử nghiệm và ảnh giao diện](docs/a04/README.md). Chỉ dùng trên máy phát triển. Cần khai báo `APP_ORIGIN` khớp chính xác với origin trên trình duyệt. Không có tài khoản mặc định. Các bài kiểm thử ghi dữ liệu A-04 yêu cầu DB riêng `ca_mau_a04_test`.
+
 ## Chạy A-03 trên máy phát triển
 
 Đã chạy với Node 26.15.1, npm 11.21.3 và PostgreSQL 19.0. Dùng DB dev cục bộ riêng. Tài khoản ca_mau_dev cần quyền tạo đối tượng trong schema public của ca_mau_a03_dev trên 127.0.0.1 cổng 5432. Giữ nguyên .env nếu đã cấu hình. Khi thiết lập mới, dùng [.env.example](.env.example) làm mẫu và mã hóa URL phần mật khẩu. Không ghi thông tin kết nối vào Git hoặc nhật ký. Lệnh migration chỉ áp dụng SQL đã lưu. Không cần quyền tạo DB hay đặt lại shadow.
