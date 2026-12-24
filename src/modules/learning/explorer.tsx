@@ -97,6 +97,21 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
       <h2>{row.name}</h2><p>{row.publishedSiteCount} di tích</p>
     </div>
     <div className="results" key={row.id}>
+      {row.sourceCode === "32025" && <section className="unitReadings" aria-labelledby="unit-readings">
+        <h3 id="unit-readings">Tư liệu truyền thống đơn vị</h3>
+        <p>Nội dung học tập về truyền thống lực lượng vũ trang Cà Mau, không phải địa điểm tham quan.</p>
+        <Link className="siteCard" href="/truyen-thong#trung-doan-896">
+          <span className="placeholder"><Icon name="book"/></span>
+          <span><strong>Trung đoàn Bộ binh 896</strong><span>Truyền thống U Minh 2 và tinh thần gắn bó với nhân dân.</span></span>
+          <Icon name="next"/>
+        </Link>
+        <Link className="siteCard" href="/truyen-thong#llvt-ca-mau">
+          <span className="placeholder"><Icon name="book"/></span>
+          <span><strong>LLVT tỉnh Cà Mau</strong><span>Ngày truyền thống và sự tiếp nối sau hợp nhất năm 2025.</span></span>
+          <Icon name="next"/>
+        </Link>
+        <h3 className="siteGroupLabel">Di tích, công trình tưởng niệm</h3>
+      </section>}
       {page?.items.map(site => <Link className="siteCard" key={site.id} href={"/di-tich/" + encodeURIComponent(site.slug)}>
         <Photo url={site.coverImageUrl} alt=""/>
         <span><strong>{site.name}</strong>{site.introduction && <span>{site.introduction}</span>}</span>
