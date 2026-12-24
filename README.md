@@ -6,9 +6,9 @@
 
 Đã chạy với Node 26.15.1, npm 11.21.3 và PostgreSQL 19.0. Dùng DB dev cục bộ riêng. Tài khoản ca_mau_dev cần quyền tạo đối tượng trong schema public của ca_mau_a03_dev trên 127.0.0.1 cổng 5432. Giữ nguyên .env nếu đã cấu hình. Khi thiết lập mới, dùng [.env.example](.env.example) làm mẫu và mã hóa URL phần mật khẩu. Không ghi thông tin kết nối vào Git hoặc nhật ký. Lệnh migration chỉ áp dụng SQL đã lưu. Không cần quyền tạo DB hay đặt lại shadow.
 
-Bản đồ cần có sẵn tại `public/geo/ca-mau-2026.10.8-v1.geojson` theo [manifest](public/geo/manifest.json). Bản hiện tại chỉ có trong checkout dev của Hào, đang chờ hoàn tất đóng gói Git. Dừng trước import nếu tệp vắng mặt hoặc sai checksum.
+Git đã lưu [GeoJSON Cà Mau](public/geo/ca-mau-2026.10.8-v1.geojson), [manifest](public/geo/manifest.json), thông báo MIT và CSV đối chiếu. Chạy `npm run communes:validate` để kiểm tra bản đã checkout trước khi nạp. Lệnh này chạy ngoại tuyến sau khi cài dependency và sinh Prisma Client. Nếu tệp vắng mặt hoặc sai checksum, dừng import và kiểm tra lại bản checkout.
 
-Chạy tại thư mục gốc, kiểm tra kết quả mỗi lệnh trước khi tiếp tục.
+Chạy tại thư mục gốc và kiểm tra kết quả từng lệnh. Prisma CLI đọc DATABASE_URL từ môi trường hoặc tệp .env cục bộ, kể cả ở bước validate và generate. Git chỉ lưu mẫu .env.example.
 
 ```powershell
 npm ci
@@ -34,7 +34,7 @@ npm run typecheck
 npm run build
 ```
 
-Vitest integration thực hiện hai lần nhập trên dev và tạo rồi dọn đúng một Site mẫu. Playwright tự mở máy chủ cục bộ ở cổng 43103, dùng Edge headless với WebGL phần mềm. Đóng phiên map:check thủ công trước khi chạy Playwright. Ảnh mới được lưu trong test-results.
+Vitest integration thực hiện hai lần nhập trên dev và tạo rồi dọn đúng một Site mẫu. Playwright tự mở máy chủ cục bộ ở cổng 43103, dùng Edge headless với WebGL phần mềm. Đóng phiên map:check thủ công trước khi chạy Playwright. Ảnh mới được lưu trong test-results. Xem [ảnh đã nghiệm thu kỹ thuật](docs/a03/).
 
 Để xem thủ công, chạy `npm run map:check` và mở [bản đồ nội bộ](http://127.0.0.1:43103). Dừng bằng Ctrl+C. Máy chủ riêng chỉ nghe trên loopback và từ chối cấu hình production. `npm run dev` khởi động Next.js riêng. `npm start` phục vụ bản Next.js đã build.
 

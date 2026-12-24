@@ -1,6 +1,6 @@
 # A-03 · Mô hình dữ liệu và nạp địa giới Cà Mau
 
-**24/12/2026 · Đạt kiểm thử tại checkout dev. Chờ đóng gói GeoJSON trước khi nghiệm thu Git.**
+**24/12/2026 · Đã đóng gói GeoJSON và kiểm thử lại từ Git. Sẵn sàng để PM và SA rà soát.**
 
 Nhánh `feature/a-03-data-model-commune-import` tách từ `origin/main` tại `b75bfc6`. PM có thể xem [hướng dẫn tái hiện](README.md), [schema](prisma/schema.prisma), [SQL](prisma/migrations/20261224000100_initial_schema/migration.sql) và [manifest](public/geo/manifest.json). Biên bản cũ được lưu trong commit `d63281a`.
 
@@ -22,7 +22,17 @@ Nhánh `feature/a-03-data-model-commune-import` tách từ `origin/main` tại `
 | Đối soát sau chạy | communes:import và communes:verify đạt. 64 active, 64 mã, UUID và slug riêng biệt, cùng version. Chỉ dọn Site do test tạo. 0 Site, 0 Admin. Shadow vẫn 0 bảng, không reset. |
 | MapLibre GL JS 6.23.1 | Playwright 6/6 đạt với Edge headless, 1280×800 và 390×844 mô phỏng chạm. Chọn Phường Bạc Liêu 31825, đất liền và một đảo của Xã Đất Mũi 32248. Hai phần trả về cùng UUID. Có trạng thái trống, chặn khi mất GeoJSON hoặc sai version, ghi công và liên kết CC BY 4.0/MIT. Không yêu cầu mạng ngoài khi tải bản đồ. |
 | Chất lượng | ESLint, tsc --noEmit và next build đều exit 0. Next.js chỉ liệt kê / và /_not-found. Máy chủ kiểm tra nằm ngoài App Router. |
-| Git | Commit cục bộ theo nhóm. Còn một GeoJSON chưa được theo dõi do bộ duyệt tự động chặn commit. Bản checkout mới sẽ thiếu asset này. Chưa push, tạo PR, merge hay deploy. |
+| Git | Bộ duyệt đã cho phép commit riêng GeoJSON nguyên byte tại `ff63488` sau khắc phục. Checkout mới có đủ GeoJSON, manifest, MIT và CSV. Không có .env trong Git. Chưa push, tạo PR, merge hay deploy. |
+
+## Kiểm tra lại từ Git ngày 24/12/2026
+
+Đã tạo worktree mới ở `ff63488` và chạy lại từ lockfile. Chỉ truyền cấu hình dev qua môi trường tiến trình khi cần. Không sao chép .env. Kết quả dưới đây áp dụng cho mã và dữ liệu tại commit đó. Bước tiếp theo chỉ cập nhật README và biên bản.
+
+- **Bảo mật.** Sau khi đổi mật khẩu riêng của role dev qua PostgreSQL, cả hai DB chấp nhận thông tin mới và từ chối thông tin cũ. Dấu kiểm tra của bảy bảng dev giữ nguyên, shadow trống. Quét 63 tệp bao gồm GeoJSON không thấy chuỗi bí mật hiện hành. Tệp cấu hình thật được Git bỏ qua.
+- **Dữ liệu.** Đối chiếu trực tiếp với bản gốc PM lưu bằng mã chuỗi. Đảo chiều từng vòng ngoài và loại đúng bốn điểm lặp liền kề trong bộ nhớ cho kết quả khớp từng tọa độ của 88/88 phần. SHA-256, số byte và 64/64 mã, tên đạt.
+- **PostgreSQL.** Dùng lại DB dev đã có dữ liệu. Preflight chỉ đọc xác nhận 7 bảng. Lệnh db:migrate báo 0 migration chờ, migrate diff không phát hiện sai khác. Đã chạy lại import và verify. Hai bài tích hợp đạt, số lượng 64 → 64 → 64, giữ liên kết Site mẫu và rollback thành công. Không tạo lại DB trống trong lần kiểm tra này.
+- **Ứng dụng.** npm ci, validate, generate, 12 bài đơn vị, 6 bài trình duyệt, lint, typecheck và build đều đạt. Cả 8 ảnh tạo lại từ Playwright trùng từng byte với ảnh lưu trong docs/a03. Build không cần tệp .env và không có route kiểm tra bản đồ.
+- **Rà soát SA.** Đã đối chiếu kiến trúc mục 3.2 và 8.2, thiết kế DB mục 3, 6 và 7 cùng hợp đồng public API mục 2. MapLibre dùng phiên bản từ manifest kết hợp mã chuỗi trên feature. Máy chủ thử nghiệm chỉ dùng loopback, chỉ đọc xã active và đếm di tích chưa xóa. Kiểm tra này không triển khai API sản phẩm.
 
 ## Bằng chứng bản đồ
 
@@ -41,6 +51,6 @@ Nhánh `feature/a-03-data-model-commune-import` tách từ `origin/main` tại `
 
 ## Việc PM và SA cần rà soát
 
-1. Hoàn tất bước đóng gói asset sau khi xử lý cảnh báo bảo mật cục bộ. Giữ nguyên byte đã duyệt. Kiểm tra lại SHA-256 ở checkout mới trước khi mở PR. Xem thay đổi bằng `git diff --stat origin/main...HEAD` và `git status --short`.
+1. PM kiểm tra các commit cục bộ và phê duyệt riêng bước tiếp theo. Xem thay đổi bằng `git diff --stat origin/main...HEAD` và `git status --short`.
 2. Kết quả local chưa xác nhận hỗ trợ production cho Node 26 và PostgreSQL 19. Cần đánh giá môi trường đích theo [yêu cầu Prisma 7](https://www.prisma.io/docs/orm/v7/reference/system-requirements) và [ma trận database](https://www.prisma.io/docs/orm/v7/reference/supported-databases).
 3. Bài trình duyệt dùng WebGL phần mềm và cảm ứng mô phỏng. Chưa đo hiệu năng trên điện thoại vật lý hoặc thao tác từng đảo. Đăng nhập A-04, giao diện A-06 và API nghiệp vụ nằm ngoài đợt này.
