@@ -235,3 +235,17 @@ test("Tân Thành displays two tradition readings separately from three seeded h
   await ready(page);
   await expect(page.locator(".unitReadings")).toHaveCount(0);
 });
+
+test("map labels include every published heritage area and the Tân Thành reading area", async ({ checked: page }) => {
+  const response = page.waitForResponse("**/api/communes");
+  await page.goto("/");
+  const rows: Commune[] = (await (await response).json()).data;
+  await ready(page);
+  const expected = rows.filter(row => row.publishedSiteCount > 0 || row.sourceCode === "32025");
+  await expect(page.locator(".mapNameContent")).toHaveCount(expected.length);
+  for (const row of expected) {
+    await expect(page.locator('.mapNameContent[data-area-code="' + row.sourceCode + '"]'))
+      .toHaveText(row.name.replace(/^(Xã|Phường) /, ""));
+  }
+  await expect(page.locator('.mapName[data-area-code="32248"]')).toHaveText("Đất Mũi");
+});

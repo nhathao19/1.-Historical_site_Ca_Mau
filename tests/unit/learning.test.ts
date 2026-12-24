@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { mapLabels } from "../../src/modules/learning/map-labels";
 import { expect, test } from "vitest";
 import { fold, match, Mismatch, safeMedia, version, type Boundaries } from "../../src/modules/learning/catalog";
 
@@ -36,4 +37,16 @@ test("accept only HTTPS media without credentials", () => {
   for (const url of [null, "/local", "https://user@fixture.invalid", "data:text/plain,abc", "http://fixture.invalid"]) {
     expect(safeMedia(url)).toBeNull();
   }
+});
+
+test("labels follow published sites and education resources, not a fixed landmark list", () => {
+  const { rows, geo } = snapshot();
+  const published = ["31825", "32104", "31942", "31894", "32134"];
+  for (const row of rows) row.publishedSiteCount = published.includes(row.sourceCode) ? 1 : 0;
+  const result = mapLabels({ rows, geo });
+  expect(result.filter(x => x.content).map(x => x.row.sourceCode).sort()).toEqual([...published, "32025"].sort());
+  expect(result.find(x => x.row.sourceCode === "32248")?.content).toBe(false);
+  expect(result.every(x => x.point.every(Number.isFinite))).toBe(true);
+  rows.find(row => row.sourceCode === "32047")!.publishedSiteCount = 1;
+  expect(mapLabels({ rows, geo }).find(x => x.row.sourceCode === "32047")?.content).toBe(true);
 });

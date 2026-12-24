@@ -7,6 +7,7 @@ import { BoundaryMap } from "./boundary-map";
 import { catalog, fold, Mismatch, read, type Catalog, type Commune, type SiteList } from "./catalog";
 import { Icon } from "./shell";
 import { Photo } from "./photo";
+import { hasTraditionReadings } from "./map-labels";
 
 export function Explorer() {
   const [data, setData] = useState<Catalog>();
@@ -97,7 +98,7 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
       <h2>{row.name}</h2><p>{row.publishedSiteCount} di tích</p>
     </div>
     <div className="results" key={row.id}>
-      {row.sourceCode === "32025" && <section className="unitReadings" aria-labelledby="unit-readings">
+      {hasTraditionReadings(row) && <section className="unitReadings" aria-labelledby="unit-readings">
         <h3 id="unit-readings">Tư liệu truyền thống đơn vị</h3>
         <p>Nội dung học tập về truyền thống lực lượng vũ trang Cà Mau, không phải địa điểm tham quan.</p>
         <Link className="siteCard" href="/truyen-thong#trung-doan-896">

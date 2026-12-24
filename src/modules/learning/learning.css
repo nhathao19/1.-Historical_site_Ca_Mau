@@ -58,6 +58,8 @@
   text-shadow: 0 0 3px #fffdeb, 1px 1px 1px #fffdeb, -1px -1px 1px #fffdeb;
 }
 .mapName:after { content: ""; display: block; width: 7px; height: 7px; margin: 0 auto -3px; border-radius: 50%; border: 1.5px solid white; background: var(--ink); }
+.atlas .mapNameContent { color: #123a70; text-shadow: 0 0 3px white, 1px 1px 1px white, -1px -1px 1px white; }
+.mapNameContent:after { background: #075aa8; width: 9px; height: 9px; }
 .mapBadge, .zoom { position: absolute; background: var(--paper); box-shadow: 0 2px 7px #123a7020; }
 .mapBadge { background: var(--gold); top: 18px; left: 18px; gap: 8px; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 50px; pointer-events: none; }
 .mapBadge svg { color: var(--ink); width: 17px; }
@@ -161,7 +163,8 @@
   .atlas, .panel { border-radius: 15px; }
   .credit { font-size: 10px; width: 100%; text-align: center; padding: 4px; }
   .zoom { right: 10px; }
-  .atlas .mapName { font-size: 11px; }
+  .atlas .mapName { font-size: 11px; line-height: 13px; }
+  .mapNameContent:after { width: 7px; height: 7px; }
   .learn h2 { font-size: 23px; }
   .tradition blockquote span { display: block; }
   .tradition blockquote br { display: none; }
