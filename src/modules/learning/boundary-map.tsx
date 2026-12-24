@@ -5,12 +5,7 @@ import type { Map as MapLibre } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Boundaries, Catalog, Commune } from "./catalog";
 import { Icon } from "./shell";
-
-// Label a few landmarks in this snapshot without requesting a remote glyph service.
-const labels: Record<string, [number, number]> = {
-  "31825": [105.7085, 9.289412], "31843": [105.446, 9.54], "32047": [104.89, 9.44],
-  "32002": [105.17, 9.23], "32152": [105.20, 8.95], "32248": [104.805125, 8.6448915],
-};
+import { mapLabels } from "./map-labels";
 
 function extent(geo: Boundaries, code?: string): [number, number, number, number] {
   let west = 180, south = 90, east = -180, north = -90;
@@ -90,12 +85,13 @@ export function BoundaryMap({ data, current, choose }: {
         clearTimeout(timer);
         setState("ready");
       });
-      for (const [id, coord] of Object.entries(labels)) {
+      for (const { row, point, content } of mapLabels(data)) {
         const tag = document.createElement("span");
-        tag.className = "mapName";
-        tag.textContent = lookup.get(id)?.name.replace(/^(Xã|Phường) /, "") ?? "";
+        tag.className = content ? "mapName mapNameContent" : "mapName";
+        tag.dataset.areaCode = row.sourceCode;
+        tag.textContent = row.name.replace(/^(Xã|Phường) /, "");
         tag.setAttribute("aria-hidden", "true");
-        new lib.Marker({ element: tag, anchor: "bottom" }).setLngLat(coord).addTo(instance);
+        new lib.Marker({ element: tag, anchor: "bottom" }).setLngLat(point).addTo(instance);
       }
       let hover: string | undefined;
       const hoverAt = (value?: string) => {
