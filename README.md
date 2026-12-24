@@ -1,18 +1,70 @@
 # Historical site Ca Mau
 
-Ứng dụng Next.js cho tra cứu di tích Cà Mau. A-03 bổ sung PostgreSQL, Prisma và bộ nạp địa giới. Trang chủ vẫn là khung A-02. Xem [biên bản A-03](A-03-handover-status.md) để biết kết quả và tình trạng đóng gói.
+Bản đồ giáo dục truyền thống Cà Mau và quản trị di tích. Hướng dẫn này dành cho **demo local** trên Windows. Bản dựng production vẫn chặn đăng nhập. Không dùng dịch vụ cloud, tunnel hoặc thông tin xác thực R2 thật.
 
-## Đăng nhập quản trị A-04
+## A-11 · Checklist trước buổi demo
 
-Xem [hướng dẫn cấu hình, kiểm thử và khôi phục](src/modules/auth/README.md) cùng [kết quả thử nghiệm và ảnh giao diện](docs/a04/README.md). Chỉ dùng trên máy phát triển. Cần khai báo `APP_ORIGIN` khớp chính xác với origin trên trình duyệt. Không có tài khoản mặc định. Các bài kiểm thử ghi dữ liệu A-04 yêu cầu DB riêng `ca_mau_a04_test`.
+- [ ] Chọn đúng checkout đã được PM duyệt. Nếu bản cũ đang chạy ở 3000, giữ nguyên tiến trình và thư mục đó. Chỉ khởi động bản mới sau khi PM xác nhận. Ví dụ dưới dùng cổng riêng 43112.
+- [ ] Kiểm tra Node, npm, PostgreSQL và cổng. Máy kiểm thử dùng Node 26.15.1, npm 11.21.3, PostgreSQL 19.0, Wrangler 4.177.0 và Edge. Mở PowerShell tại thư mục gốc.
+- [ ] Giữ nguyên `.env` và tài khoản của Hào. Checkout mới cần cấu hình DB cục bộ theo [.env.example](.env.example) qua kênh bảo mật. Không hiển thị URL kết nối hoặc mật khẩu. Không dùng DB test làm DB demo. Tên DB và cổng bên dưới là đích cố định của các lệnh cục bộ.
+- [ ] Với DB demo **đã có dữ liệu**, kiểm tra chỉ đọc như dưới đây. Không migrate, import, seed hoặc tạo lại admin. Nếu thiếu gói, thực hiện bước cài trên checkout riêng ở phần thiết lập.
+- [ ] Chọn đúng thư mục trạng thái Wrangler đi kèm DB. Dữ liệu tệp không nằm trong Git hoặc PostgreSQL. Không chạy hai Wrangler trên cùng thư mục.
 
-## Chạy A-03 trên máy phát triển
+```powershell
+git status -sb
+node --version
+npm --version
+Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 3000,43112,8787,5432 } |
+  Select-Object LocalAddress,LocalPort,OwningProcess
+npm run db:preflight
+npm run communes:validate
+npm run communes:verify
+```
 
-Đã chạy với Node 26.15.1, npm 11.21.3 và PostgreSQL 19.0. Dùng DB dev cục bộ riêng. Tài khoản ca_mau_dev cần quyền tạo đối tượng trong schema public của ca_mau_a03_dev trên 127.0.0.1 cổng 5432. Giữ nguyên .env nếu đã cấu hình. Khi thiết lập mới, dùng [.env.example](.env.example) làm mẫu và mã hóa URL phần mật khẩu. Không ghi thông tin kết nối vào Git hoặc nhật ký. Lệnh migration chỉ áp dụng SQL đã lưu. Không cần quyền tạo DB hay đặt lại shadow.
+Dừng khi một lệnh lỗi. DB đã chuẩn bị có 7 bảng public gồm lịch sử Prisma và 64 địa bàn khớp snapshot. Trước khi thêm bản ghi trình diễn, kiểm tra trang chủ và so với bộ mẫu gồm 8 di tích ở 6 địa bàn, 16 mốc và 13 liên kết nguồn.
 
-Git đã lưu [GeoJSON Cà Mau](public/geo/ca-mau-2026.10.8-v1.geojson), [manifest](public/geo/manifest.json), thông báo MIT và CSV đối chiếu. Chạy `npm run communes:validate` để kiểm tra bản đã checkout trước khi nạp. Lệnh này chạy ngoại tuyến sau khi cài dependency và sinh Prisma Client. Nếu tệp vắng mặt hoặc sai checksum, dừng import và kiểm tra lại bản checkout.
+### Khởi động khi được duyệt
 
-Chạy tại thư mục gốc và kiểm tra kết quả từng lệnh. Prisma CLI đọc DATABASE_URL từ môi trường hoặc tệp .env cục bộ, kể cả ở bước validate và generate. Git chỉ lưu mẫu .env.example.
+**Terminal 1** chạy Wrangler chỉ trên loopback. Giữ cấu hình [binding](local-r2/wrangler.json) với `remote: false` và thông tin giả có sẵn. Không dùng `--remote`.
+
+```powershell
+$env:WRANGLER_SEND_METRICS='false'
+node_modules\.bin\wrangler.cmd dev --config local-r2/wrangler.json --local --ip 127.0.0.1 --port 8787 --inspector-port 0 --persist-to .wrangler/state --log-level none --show-interactive-dev-session=false
+```
+
+**Terminal 2** tại cùng checkout. Đảm bảo các biến `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` và `MEDIA_DELIVERY_ORIGIN` đều trống. Chỉ bật chế độ local trước khi khởi động Next dev. Các giá trị sau chỉ áp dụng cho terminal này.
+
+```powershell
+$env:APP_ORIGIN='http://127.0.0.1:43112'
+$env:NEXT_PUBLIC_LOCAL_R2='1'
+$env:MEDIA_IMAGE_MAX_BYTES='10485760'
+$env:MEDIA_VIDEO_MAX_BYTES='52428800'
+npm run dev -- --hostname 127.0.0.1 --port 43112
+```
+
+Mở [bản đồ](http://127.0.0.1:43112/) và [quản trị](http://127.0.0.1:43112/admin) trong hồ sơ trình duyệt riêng để tránh trùng cookie cùng host ở cổng 3000. Dùng tên đăng nhập và mật khẩu hiện có của chủ dự án. Không có tài khoản mặc định. Không bootstrap, recover hay reset tài khoản đã có. Xem [quy trình A-04](src/modules/auth/README.md) nếu máy mới chưa có tài khoản.
+
+### Trình diễn và kết thúc
+
+1. Chọn Phường Bạc Liêu trên bản đồ, mở khu lưu niệm nhạc sĩ Cao Văn Lầu, đọc mốc và xem nhóm **Nguồn tư liệu**. Tại Phường Tân Thành, phân biệt ba di tích với hai bài đọc truyền thống. Mở nguồn ngoài cần Internet, tra cứu nội dung đã lưu không cần truy cập nguồn ngoài.
+2. Chỉ khi được phép ghi vào DB demo, đăng nhập và tạo **một di tích thử có tên và slug riêng**. Ghi lại slug để tránh xóa nhầm. Tên và xã/phường là bắt buộc. Lưu là công khai ngay. Thêm mốc có thứ tự khác nhau, sửa nội dung, kiểm tra trang công khai trong thẻ mới.
+3. Tải ảnh hoặc video không âm thanh được phép sử dụng. Đợi **Sẵn sàng**, lưu mô tả và thứ tự, tải lại trang công khai. Không dùng tệp riêng tư. Không gửi đường dẫn PUT đã ký cho người khác.
+4. Xác nhận tên và slug rồi chỉ xóa bản ghi vừa tạo. Trang công khai phải ẩn ngay. Nếu nhận 202, đợi đủ 360 giây từ lúc tạo **tệp cuối cùng** rồi chọn **Gồm cả đã xóa → Xem → Thử xóa lại các tệp**. Không có tác vụ tự dọn. URL cũ có thể còn hoạt động trước khi xóa vật lý. Xóa mềm vẫn giữ slug.
+5. Đăng xuất, dừng đúng hai tiến trình vừa mở bằng Ctrl+C tại từng terminal. Không dừng demo cũ hoặc đóng toàn bộ Node.
+
+**Chỉ một người chỉnh sửa mỗi lần.** Kiểm tra `updatedAt` trước khi ghi không khóa được khoảng giữa GET và PATCH. Nếu phát hiện xung đột, sao chép phần cần giữ rồi tải lại. Phiên hết hạn có thể làm mất thay đổi chưa lưu. Không lưu bản nháp cục bộ.
+
+### Khi gặp lỗi
+
+- Cổng bận hoặc Next báo khóa thư mục → kiểm tra PID, đúng checkout và cổng. Dùng worktree riêng. Không xóa khóa hay dừng tiến trình chưa xác định.
+- 401 → đăng nhập lại. 403 → đối chiếu đúng giao thức, IP và cổng của `APP_ORIGIN`, không dùng lẫn localhost và 127.0.0.1. 429 → chờ theo `Retry-After`.
+- Tải tệp lỗi → kiểm tra Wrangler 8787, cờ local, hai giới hạn byte, cấu hình cloud trống. Khởi động lại Next sau khi đổi biến. Với tệp chờ xác minh, thử **Xác minh lại**. Tệp lỗi MIME/kích thước phải xóa và tải lại. Không tự đổi URL hay bỏ header ký.
+- 503 khi đăng nhập bằng `npm start` là cơ chế chặn production. Chỉ dùng Next dev cho demo. Nếu addon native lỗi, đối chiếu phiên bản Node rồi chạy lại `npm ci` và sinh Prisma Client trong checkout đã dừng.
+- **Sao lưu và khôi phục** chỉ khi chủ dự án duyệt. Dừng ghi và chờ hết PUT đang chạy, dừng Wrangler trước khi sao chép. Tạo bản sao PostgreSQL bằng `pg_dump -Fc -W` với lời nhắc mật khẩu ẩn và sao lưu đồng thời đúng `.wrangler/state` cùng mã commit, phiên bản và checksum địa giới. Lưu ngoài Git, mã hóa và hạn chế quyền vì DB chứa dữ liệu xác thực. Kiểm tra danh mục với `pg_restore --list`, phục hồi thử vào DB trống cô lập và thư mục state riêng. Đối chiếu phiên bản, số bản ghi và tệp trước khi đề nghị chuyển đổi. Không ghi đè DB đang dùng hoặc nới guard. Không cần tạo bản dump để chạy demo thường ngày.
+
+## Thiết lập checkout mới
+
+Chạy trong checkout đang dừng, đã có cấu hình local hợp lệ. Dùng `ca_mau_dev` trên `127.0.0.1:5432`, DB `ca_mau_a03_dev`, schema `public`. Không đặt mật khẩu trong lệnh. Dừng ngay nếu preflight sai đích hoặc số bảng không như dự kiến.
 
 ```powershell
 npm ci
@@ -20,29 +72,52 @@ npm run db:validate
 npm run db:generate
 npm run db:preflight
 npm run communes:validate
+```
+
+**Chỉ cho DB demo trống đã được chủ dự án duyệt khởi tạo.** Kiểm tra quyền sở hữu, preflight có 0 bảng và đúng đích trước bước ghi. Migration áp dụng SQL đã lưu, không dùng reset hay sửa shadow. Import địa giới ghi trực tiếp sau kiểm tra snapshot, không có cờ dry-run. Lệnh dry-run bên dưới chỉ áp dụng cho tám di tích.
+
+```powershell
 npm run db:migrate
 npm run communes:import
 npm run communes:verify
+node_modules\.bin\tsx.cmd scripts/demo-seed.ts --dry-run
 ```
 
-Preflight chỉ đọc, báo phiên bản và số bảng public. DB mới có 0 bảng, sau migration có 6 bảng nghiệp vụ và bảng lịch sử của Prisma. Kiểm tra lịch sử nếu đã có bảng khác. Import sẽ dừng nếu có mã, tỉnh hoặc phiên bản ngoài phạm vi. Khi cập nhật địa giới cần review danh mục, mapping, manifest và checksum cùng nhau.
+Đối chiếu `WOULD_CREATE` với [dữ liệu demo](scripts/demo-data.ts). Chỉ khi đúng và được phép nạp mới chạy riêng `node_modules\.bin\tsx.cmd scripts/demo-seed.ts --apply`. Slug đã có ở đúng địa bàn sẽ được bỏ qua, kể cả khi xóa mềm. Sai địa bàn sẽ dừng cả giao dịch.
 
-## Kiểm tra
+## A-10 · Kiểm tra lại trong worktree riêng
+
+Cần Edge, DB trống đã migration `ca_mau_a04_test` do `ca_mau_dev` sở hữu trên loopback và cổng thử còn trống. Tạo DB test riêng nếu đã được duyệt, dùng `npm run auth:test:prepare` chỉ khi cần khởi tạo. Chạy từng lệnh, dừng nếu lỗi. Lưu riêng bằng chứng cần giữ vì Playwright dọn thư mục kết quả khi bắt đầu. Không chạy `npm run test:db` trong đợt QA này vì bài A-03 ghi vào dev. Không chạy song song các suite dùng chung fixture hoặc Next dev.
 
 ```powershell
-npm test
-npm run test:db -- --reporter=verbose
-npm run test:map
+node_modules\.bin\tsx.cmd scripts/auth-preflight.ts
+node_modules\.bin\prisma.cmd migrate status --config prisma.a04.config.ts
 npm run lint
 npm run typecheck
+npm test
+node_modules\.bin\vitest.cmd run --no-file-parallelism tests/auth-db tests/admin-sites/db.test.ts tests/media/db.test.ts tests/sites-db
+npm run test:map
+npm run test:auth:e2e
+node_modules\.bin\playwright.cmd test --config playwright.admin-sites.config.ts
+$env:A054_OFFLINE_SIGN='0'
+node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
+$env:A054_OFFLINE_SIGN='1'
+node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
+Remove-Item Env:A054_OFFLINE_SIGN
+node_modules\.bin\playwright.cmd test --config playwright.local-media.config.ts
+node_modules\.bin\tsx.cmd scripts/auth-preflight.ts
 npm run build
+$env:A04_CLOSED_CHECK='1'
+node_modules\.bin\playwright.cmd test --config playwright.auth.config.ts
+Remove-Item Env:A04_CLOSED_CHECK
+node_modules\.bin\playwright.cmd test --config playwright.learning.config.ts
 ```
 
-Vitest integration thực hiện hai lần nhập trên dev và tạo rồi dọn đúng một Site mẫu. Playwright tự mở máy chủ cục bộ ở cổng 43103, dùng Edge headless với WebGL phần mềm. Đóng phiên map:check thủ công trước khi chạy Playwright. Ảnh mới được lưu trong test-results. Xem [ảnh đã nghiệm thu kỹ thuật](docs/a03/).
-
-Để xem thủ công, chạy `npm run map:check` và mở [bản đồ nội bộ](http://127.0.0.1:43103). Dừng bằng Ctrl+C. Máy chủ riêng chỉ nghe trên loopback và từ chối cấu hình production. `npm run dev` khởi động Next.js riêng. `npm start` phục vụ bản Next.js đã build.
+MapLibre 43103 và bản đọc công khai 43110 dùng dữ liệu demo **chỉ đọc**. Hồi quy public giả lập một số lỗi API, còn kiểm tra mốc và nguồn cần đủ bộ mẫu. Auth 43104, CRUD 43108, media ngoại tuyến 43109 và UI 43111 dùng DB test. Với kiểm thử tự động, giữ cờ local và các biến cloud trống ngoài cấu hình test. Dùng riêng trạng thái Wrangler trong worktree QA. Không chia sẻ `.wrangler/state` với demo. Test UI kết thúc ở 202 có thể còn tệp tạm trong state QA. Bộ vòng đời riêng chờ hơn 6 phút để kiểm tra 404 thật. Không bật trace hoặc ghi token, URL ký hay mật khẩu vào nhật ký.
 
 ## Cấu trúc
+
+Xem thêm [biên bản A-03](A-03-handover-status.md) và [kiểm thử A-04](docs/a04/README.md).
 
 - [Schema](prisma/schema.prisma) và [migration](prisma/migrations/20261224000100_initial_schema/migration.sql) quản lý bảng, FK, enum và CHECK.
 - [Kiểm tra snapshot](src/modules/communes/boundary-validation.ts) đối chiếu [CSV công khai](data/references/doi-chieu-64-don-vi.csv) với GeoJSON được duyệt.
@@ -54,7 +129,7 @@ Vitest integration thực hiện hai lần nhập trên dev và tạo rồi dọ
 
 Các route dưới `/api/admin/media` dùng phiên A-04, origin trùng `APP_ORIGIN`, `X-Admin-Request: 1` và `Content-Type: application/json`. Giới hạn JSON là 8 KiB. Chỉ gửi metadata qua Next.js. Không ghi cookie, khóa hoặc URL đã ký vào log, Git hay ảnh chụp.
 
-### Thiết lập phía server
+### Cấu hình R2 thật để tham khảo, ngoài phạm vi demo local
 
 - Dùng [mẫu biến môi trường](.env.example). Giữ `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` ở server. Chỉ cấp quyền đọc và ghi object cần thiết trong đúng bucket riêng. [SDK v3](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/) dùng region `auto` và endpoint `https://<account>.r2.cloudflarestorage.com`. Không mở public bucket. `MEDIA_DELIVERY_ORIGIN` là origin HTTPS riêng cho URL phân phối.
 - Đề xuất cho demo là `MEDIA_IMAGE_MAX_BYTES=10485760` (10 MiB, JPEG/PNG/WebP) và `MEDIA_VIDEO_MAX_BYTES=52428800` (50 MiB, MP4/WebM). Đây là ngưỡng kỹ thuật điều chỉnh theo môi trường. Thiếu ngưỡng tương ứng hoặc cấu hình ký sẽ trả `503`. Không có cấu hình storage thì xác minh tệp mới cũng trả `503`.
@@ -77,61 +152,7 @@ Các route dưới `/api/admin/media` dùng phiên A-04, origin trùng `APP_ORIG
 
 Chưa bật production. Cần kiểm tra trực tiếp CORS, chữ ký PUT, HEAD, DELETE và quyền R2 trong môi trường được phép. PUT khởi động trước khi URL hết hạn có thể hoàn tất muộn kể cả sau HEAD. Cần quy trình đối soát object mồ côi, upload bỏ dở và cache CDN trước khi phát hành. Xác thực production A-04 vẫn đóng.
 
-### Kiểm tra ngoại tuyến
-
-Chạy lần lượt trong PowerShell với DB test riêng `ca_mau_a04_test` đã migration, ban đầu trống. Playwright chỉ dùng loopback. Chế độ ký tạo thông tin thử ngẫu nhiên, không gửi request đến R2.
-
-```powershell
-npm test
-node_modules\.bin\vitest.cmd run --no-file-parallelism tests/media/db.test.ts tests/admin-sites/db.test.ts tests/sites-db
-$env:A054_OFFLINE_SIGN='0'
-node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
-$env:A054_OFFLINE_SIGN='1'
-node_modules\.bin\playwright.cmd test --config playwright.media.config.ts
-Remove-Item Env:A054_OFFLINE_SIGN
-node_modules\.bin\playwright.cmd test --config playwright.admin-sites.config.ts
-npm run lint
-npm run typecheck
-npm run build
-```
-
-## Nạp tám điểm cho demo cục bộ
-
-Sau khi sinh Prisma Client, chạy migration và nạp địa giới A-03, chạy tại thư mục gốc dự án bằng PowerShell.
-
-```powershell
-node_modules\.bin\tsx.cmd scripts/demo-seed.ts --dry-run
-node_modules\.bin\tsx.cmd scripts/demo-seed.ts --apply
-```
-
-Bỏ cờ tương đương `--dry-run` (transaction chỉ đọc). Kiểm tra danh sách `WOULD_CREATE` trước khi áp dụng.
-Lệnh chỉ nhận DB `ca_mau_a03_dev` tại 127.0.0.1:5432 do `ca_mau_dev` sở hữu. Phải khớp 64 địa bàn đang hoạt động và đúng sáu mã địa bàn cùng tên trong [dữ liệu demo](scripts/demo-data.ts).
-Lần đầu tạo tối đa tám di tích, công trình tưởng niệm công khai cùng mười sáu mốc lịch sử, không có media. Chạy lại sẽ `SKIP` slug đã tồn tại ở đúng địa bàn, kể cả di tích đã xóa mềm. Slug thuộc địa bàn khác sẽ chặn cả đợt. Lệnh không cập nhật, xóa hay khôi phục bản ghi.
-
-## LOCAL-MEDIA-01 · R2 trên máy phát triển
-
-Dùng [Wrangler 4.177.0 và R2 local](https://developers.cloudflare.com/r2/local-development/) với Node từ 22.19.0 cho công cụ này. Endpoint S3 local còn thử nghiệm. Không cần tài khoản, bucket cloud hay khóa thật. Không chạy `--remote`, tunnel hoặc deploy. Giữ binding `remote: false` và cặp giá trị giả trong [cấu hình demo](local-r2/wrangler.json). Không đưa thông tin xác thực thật vào tệp này.
-
-### Kiểm thử tích hợp
-
-Dùng checkout riêng nếu demo đang chạy. Cần cài các gói khóa trong lockfile, sinh Prisma Client và chuẩn bị trước DB test `ca_mau_a04_test` đã migration, trống, đúng guard A-04. Cần Edge và hai cổng loopback 43111 và 8787 còn trống. Từ thư mục gốc, với môi trường local A-04 đã cấu hình, chạy
-
-```powershell
-node_modules\.bin\playwright.cmd test --config playwright.local-media.config.ts
-```
-
-Cấu hình khởi động Next dev tại 127.0.0.1:43111 và Wrangler tại 127.0.0.1:8787. Test không dùng lại server có sẵn. URL kết nối được chuyển sang DB test qua `targetUrl(testName)`, sau đó fixture kiểm tra DB, role, owner và máy chủ trước khi ghi. Test tạo phiên admin tạm, PNG và WebM không âm thanh bằng canvas trên Edge. Chờ hơn 6 phút để kiểm tra việc xóa theo thời gian thực. Không lưu trace hay URL đã ký. Khi chỉ cần kiểm tra CORS và chữ ký, thêm `storage.spec.ts` cuối lệnh.
-
-### Chạy thủ công khi cổng trống
-
-Khởi động Wrangler trong terminal riêng, từ thư mục gốc. Trạng thái ở `.wrangler/state` và được Git bỏ qua.
-
-```powershell
-$env:WRANGLER_SEND_METRICS='false'
-node_modules\.bin\wrangler.cmd dev --config local-r2/wrangler.json --local --ip 127.0.0.1 --port 8787 --inspector-port 0 --persist-to .wrangler/state --log-level none --show-interactive-dev-session=false
-```
-
-Ở terminal ứng dụng, chỉ bật `NEXT_PUBLIC_LOCAL_R2=1` trước khi khởi động Next dev. Để trống `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` và `MEDIA_DELIVERY_ORIGIN`. Giữ hai giới hạn byte trong `.env.example` và đặt `APP_ORIGIN` đúng origin loopback đang dùng. Cờ public chỉ là công tắc. Bỏ cờ và khởi động lại Next để rời chế độ local. Cấu hình trộn khóa cloud với cờ local sẽ chặn adapter. Không dùng chung dữ liệu media với môi trường thật.
+### Giới hạn của [Wrangler local](https://developers.cloudflare.com/r2/local-development/)
 
 - S3 dùng `http://127.0.0.1:8787/cdn-cgi/local/r2/s3`, region `auto` và path-style. Trình duyệt gửi File hoặc Blob, hai header bắt buộc và độ dài do trình duyệt xác định. HEAD đối chiếu MIME và số byte, chưa kiểm định nội dung nhị phân.
 - Chỉ chấp nhận URL phân phối local có dạng `http://127.0.0.1:8787/cdn-cgi/local/r2/public/ca-mau-demo/media/<uuid>` khi opt-in ở development. Production giữ HTTPS và không hỗ trợ cờ local.
