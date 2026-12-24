@@ -205,12 +205,20 @@ test("A09 · đăng nhập, quản lý di tích và tư liệu trên R2 cục b�
       await pending("Thử xóa lại các tệp");
       await button(/Danh sách di tích/).click();
       await expect(rows).toHaveCount(1);
+      await button("Đặt lại").click();
+      await button("Sửa Di tích thử nghiệm 1").click();
+      const where = { slug: prefix + "-0" };
+      const original = await db.site.findUniqueOrThrow({ where });
+      await field("name").fill("Không được lưu sau khi hết phiên");
       await guard(db, testName);
       await db.adminSession.updateMany({ where: { admin: { username } }, data: { expiresAt: new Date(0) } });
-      await button("Đặt lại").click();
+      const unauthorized = page.waitForResponse(r => r.url().endsWith("/api/admin/sites/" + original.id));
+      await button("Lưu thay đổi").click();
+      expect((await unauthorized).status()).toBe(401);
       await expect(page).toHaveURL(/\/admin\/login$/);
+      expect(await db.site.findUniqueOrThrow({ where })).toEqual(original);
       expect(errors).toEqual([]);
-      console.log("202 retry, public hidden, deleted read-only, 401 redirect OK");
+      console.log("202 retry, public hidden, deleted read-only, 401 on save, redirect and unchanged record OK");
     } finally {
       await guard(db, testName);
       const ids = areas.map(a => a.id);

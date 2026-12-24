@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { entries } from "../../scripts/demo-data";
 import type { Commune } from "../../src/modules/learning/catalog";
 
 const test = base.extend<{ checked: Page }>({
@@ -248,4 +249,22 @@ test("map labels include every published heritage area and the Tân Thành readi
       .toHaveText(row.name.replace(/^(Xã|Phường) /, ""));
   }
   await expect(page.locator('.mapName[data-area-code="32248"]')).toHaveText("Đất Mũi");
+});
+
+test("demo details match published milestones and source links without contacting external sites", async ({ checked: page }) => {
+  for (const entry of entries) {
+    await page.goto("/di-tich/" + entry.slug);
+    const article = page.locator("article");
+    await expect(article.locator("h1")).toHaveText(entry.name);
+    await expect(article.locator("ol li b")).toHaveText(entry.dates.map(([date]) => date));
+    await expect(article.locator("ol li h3")).toHaveText(entry.dates.map(([, title]) => title));
+    const links = article.locator("footer a");
+    await expect(links).toHaveCount(entry.sources.length);
+    for (const [i, url] of entry.sources.entries()) {
+      await expect(links.nth(i)).toHaveAttribute("href", url);
+      await expect(links.nth(i)).toHaveAttribute("target", "_blank");
+      await expect(links.nth(i)).toHaveAttribute("rel", /noopener/);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
