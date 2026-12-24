@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  // The SQL migration restricts the primary key to 'primary'.
+  id                String         @id
+  username          String         @unique @db.VarChar(100)
+  passwordHash      String
+  passwordChangedAt DateTime       @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @db.Timestamptz(6)
+  sessions          AdminSession[]
+}
+
+model AdminSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  adminId   String
+  admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([adminId, expiresAt])
+}
+
+model Commune {
+  id              String   @id @default(uuid()) @db.Uuid
+  sourceCode      String   @unique @db.VarChar(100)
+  name            String   @db.VarChar(200)
+  slug            String   @unique @db.VarChar(220)
+  provinceName    String   @db.VarChar(200)
+  boundaryVersion String   @db.VarChar(100)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(6)
+  sites           Site[]
+}
+
+model Site {
+  id               String          @id @default(uuid()) @db.Uuid
+  communeId        String          @db.Uuid
+  commune          Commune         @relation(fields: [communeId], references: [id], onDelete: Restrict)
+  slug             String          @unique @db.VarChar(240)
+  name             String          @db.VarChar(240)
+  introduction     String?
+  address          String?
+  educationalValue String?
+  deletedAt        DateTime?       @db.Timestamptz(6)
+  createdAt        DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(6)
+  milestones       SiteMilestone[]
+  media            SiteMedia[]
+
+  @@index([communeId, deletedAt, name])
+}
+
+model SiteMilestone {
+  id          String  @id @default(uuid()) @db.Uuid
+  siteId      String  @db.Uuid
+  site        Site    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  sortOrder   Int
+  dateLabel   String? @db.VarChar(80)
+  title       String  @db.VarChar(240)
+  description String?
+
+  @@unique([siteId, sortOrder])
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum MediaStatus {
+  PENDING
+  READY
+  FAILED
+  DELETING
+}
+
+model SiteMedia {
+  id                  String      @id @default(uuid()) @db.Uuid
+  siteId              String      @db.Uuid
+  site                Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  objectKey           String      @unique @db.VarChar(512)
+  mediaType           MediaType
+  mimeType            String      @db.VarChar(150)
+  sizeBytes           BigInt
+  altText             String?     @db.VarChar(500)
+  displayOrder        Int
+  status              MediaStatus
+  cleanupAttemptCount Int         @default(0)
+  lastStorageError    String?
+  deletionRequestedAt DateTime?   @db.Timestamptz(6)
+  objectDeletedAt     DateTime?   @db.Timestamptz(6)
+  createdAt           DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime    @updatedAt @db.Timestamptz(6)
+
+  @@index([siteId, status, displayOrder])
+}
