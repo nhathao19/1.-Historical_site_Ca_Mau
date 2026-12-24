@@ -107,3 +107,33 @@ node_modules\.bin\tsx.cmd scripts/demo-seed.ts --apply
 Bỏ cờ tương đương `--dry-run` (transaction chỉ đọc). Kiểm tra danh sách `WOULD_CREATE` trước khi áp dụng.
 Lệnh chỉ nhận DB `ca_mau_a03_dev` tại 127.0.0.1:5432 do `ca_mau_dev` sở hữu. Phải khớp 64 địa bàn đang hoạt động và đúng sáu mã địa bàn cùng tên trong [dữ liệu demo](scripts/demo-data.ts).
 Lần đầu tạo tối đa tám di tích, công trình tưởng niệm công khai cùng mười sáu mốc lịch sử, không có media. Chạy lại sẽ `SKIP` slug đã tồn tại ở đúng địa bàn, kể cả di tích đã xóa mềm. Slug thuộc địa bàn khác sẽ chặn cả đợt. Lệnh không cập nhật, xóa hay khôi phục bản ghi.
+
+## LOCAL-MEDIA-01 · R2 trên máy phát triển
+
+Dùng [Wrangler 4.177.0 và R2 local](https://developers.cloudflare.com/r2/local-development/) với Node từ 22.19.0 cho công cụ này. Endpoint S3 local còn thử nghiệm. Không cần tài khoản, bucket cloud hay khóa thật. Không chạy `--remote`, tunnel hoặc deploy. Giữ binding `remote: false` và cặp giá trị giả trong [cấu hình demo](local-r2/wrangler.json). Không đưa thông tin xác thực thật vào tệp này.
+
+### Kiểm thử tích hợp
+
+Dùng checkout riêng nếu demo đang chạy. Cần cài các gói khóa trong lockfile, sinh Prisma Client và chuẩn bị trước DB test `ca_mau_a04_test` đã migration, trống, đúng guard A-04. Cần Edge và hai cổng loopback 43111 và 8787 còn trống. Từ thư mục gốc, với môi trường local A-04 đã cấu hình, chạy
+
+```powershell
+node_modules\.bin\playwright.cmd test --config playwright.local-media.config.ts
+```
+
+Cấu hình khởi động Next dev tại 127.0.0.1:43111 và Wrangler tại 127.0.0.1:8787. Test không dùng lại server có sẵn. URL kết nối được chuyển sang DB test qua `targetUrl(testName)`, sau đó fixture kiểm tra DB, role, owner và máy chủ trước khi ghi. Test tạo phiên admin tạm, PNG và WebM không âm thanh bằng canvas trên Edge. Chờ hơn 6 phút để kiểm tra việc xóa theo thời gian thực. Không lưu trace hay URL đã ký. Khi chỉ cần kiểm tra CORS và chữ ký, thêm `storage.spec.ts` cuối lệnh.
+
+### Chạy thủ công khi cổng trống
+
+Khởi động Wrangler trong terminal riêng, từ thư mục gốc. Trạng thái ở `.wrangler/state` và được Git bỏ qua.
+
+```powershell
+$env:WRANGLER_SEND_METRICS='false'
+node_modules\.bin\wrangler.cmd dev --config local-r2/wrangler.json --local --ip 127.0.0.1 --port 8787 --inspector-port 0 --persist-to .wrangler/state --log-level none --show-interactive-dev-session=false
+```
+
+Ở terminal ứng dụng, chỉ bật `NEXT_PUBLIC_LOCAL_R2=1` trước khi khởi động Next dev. Để trống `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` và `MEDIA_DELIVERY_ORIGIN`. Giữ hai giới hạn byte trong `.env.example` và đặt `APP_ORIGIN` đúng origin loopback đang dùng. Cờ public chỉ là công tắc. Bỏ cờ và khởi động lại Next để rời chế độ local. Cấu hình trộn khóa cloud với cờ local sẽ chặn adapter. Không dùng chung dữ liệu media với môi trường thật.
+
+- S3 dùng `http://127.0.0.1:8787/cdn-cgi/local/r2/s3`, region `auto` và path-style. Trình duyệt gửi File hoặc Blob, hai header bắt buộc và độ dài do trình duyệt xác định. HEAD đối chiếu MIME và số byte, chưa kiểm định nội dung nhị phân.
+- Chỉ chấp nhận URL phân phối local có dạng `http://127.0.0.1:8787/cdn-cgi/local/r2/public/ca-mau-demo/media/<uuid>` khi opt-in ở development. Production giữ HTTPS và không hỗ trợ cờ local.
+- Wrangler lọc origin loopback, mọi cổng. Bản đã thử trả `204` kèm `Access-Control-Allow-Origin: *` cho preflight loopback và `403` cho origin ngoài. Không áp dụng cách cấu hình này cho R2 thật. Đừng dùng dữ liệu riêng tư vì endpoint public cho phép đọc trực tiếp khi biết key.
+- DELETE trả `202` và ẩn media khỏi API công khai ngay. URL cũ có thể còn đọc được tới lúc DELETE được gọi lại sau 300 giây hiệu lực PUT cộng 60 giây chờ. Sau khi xóa vật lý, kiểm tra cả HEAD và GET trả `404`. Chưa có worker tự dọn hoặc bảo đảm cho PUT đang truyền quá hạn.
