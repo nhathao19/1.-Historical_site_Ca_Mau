@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A-03 · Cà Mau</title>
+<link rel="stylesheet" href="/maplibre-gl.css">
+<link rel="icon" href="data:,">
+<style>
+  body { margin:0; font:16px/1.5 system-ui; color:#123f44; display:grid; grid-template-rows:auto 1fr auto; height:100dvh }
+  header, footer { padding:12px 18px }
+  header { display:flex; gap:6px 20px; align-items:center; flex-wrap:wrap }
+  h1 { font-size:20px; margin:0 }
+  footer { font-size:13px }
+  #map { min-height:250px; background:#e5f2f5 }
+  a { color:#11665c }
+  output { display:block; font-weight:600 }
+</style>
+<header><h1>Cà Mau</h1><span id="state" role="status">Đang tải bản đồ…</span>
+<output id="selected"></output></header>
+<div id="map" aria-label="Bản đồ xã và phường"></div>
+<footer>Ranh giới tham khảo từ <a href="https://tinhthanhpho.com/data/wards-96.geojson">tinhthanhpho.com</a> ·
+<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Đã chuẩn hóa chiều vòng và bỏ điểm lặp ·
+<a href="/geo/LICENSE-thanglequoc.txt">Thang Le Quoc · MIT</a></footer>
+<script type="module" src="/check.mjs"></script>
+</html>
