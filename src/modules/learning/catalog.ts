@@ -1,3 +1,4 @@
+import { demoKey, localMode, localPublic } from "../media/delivery";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 
 export type Commune = {
@@ -60,6 +61,11 @@ export function fold(value: string) {
 
 export function safeMedia(value: string | null) {
   if (!value) return null;
+  const mode = localMode();
+  if (mode !== "off") {
+    return mode === "local" && value.startsWith(localPublic) && demoKey(value.slice(localPublic.length))
+      ? value : null;
+  }
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password ? url.href : null;

@@ -5,5 +5,5 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "src/generated/prisma/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", "**/.wrangler/**", "src/generated/prisma/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
