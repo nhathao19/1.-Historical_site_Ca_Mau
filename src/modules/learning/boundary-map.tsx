@@ -68,15 +68,15 @@ export function BoundaryMap({ data, current, choose }: {
           version: 8, sources: { areas: { type: "geojson", data: data.geo, tolerance: 0, promoteId: "code" } },
           layers: [
             { id: "land", type: "fill", source: "areas", paint: {
-              "fill-color": ["case", ["boolean", ["feature-state", "hover"], false], "#edbc80",
+              "fill-color": ["case", ["boolean", ["feature-state", "hover"], false], "#f4c44d",
                 ["match", ["%", ["to-number", ["get", "code"]], 5], 0, "#92b493", 1, "#aec39b",
                   2, "#7da790", 3, "#c1cf9a", "#94b99e"]],
             } },
             { id: "lines", type: "line", source: "areas", paint: { "line-color": "#fdfbea", "line-width": 1.35 } },
             { id: "selected", type: "fill", source: "areas", filter: ["==", "code", ""],
-              paint: { "fill-color": "#d9794f" } },
+              paint: { "fill-color": "#c52b36" } },
             { id: "edge", type: "line", source: "areas", filter: ["==", "code", ""],
-              paint: { "line-color": "#943f24", "line-width": 2 } },
+              paint: { "line-color": "#871c2c", "line-width": 2 } },
           ],
         },
       });
