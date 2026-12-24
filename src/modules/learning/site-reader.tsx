@@ -43,7 +43,7 @@ export function SiteReader({ slug }: { slug: string }) {
         {point.description && <p>{point.description}</p>}
       </li>)}</ol>
     </section>}
-    {site.educationalValue && <section className="value"><h2>Giá trị giáo dục</h2><p>{site.educationalValue}</p></section>}
+    {site.educationalValue && <Education value={site.educationalValue}/>}
     {site.media.map(item => {
       const src = safeMedia(item.url);
       if (!src) return null;
@@ -56,4 +56,39 @@ export function SiteReader({ slug }: { slug: string }) {
       </figure>;
     })}
   </article>;
+}
+
+function splitSources(value: string) {
+  const lines = value.trimEnd().split(/\r?\n/);
+  const marker = lines.findIndex(line => line.trim() === "Nguồn tham khảo");
+  const text = lines.slice(0, marker).join("\n").trimEnd();
+  if (marker < 1 || !text.trim() || marker === lines.length - 1) return null;
+
+  const links = [];
+  for (const line of lines.slice(marker + 1)) {
+    const href = line.trim();
+    if (!/^https:\/\/[^/?#@]+(?:[/?#]|$)/i.test(href) || /[\s\\<>"\p{Cc}]|%(?![\da-f]{2})/iu.test(href)) return null;
+    try {
+      const url = new URL(href);
+      if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+      links.push({ href, hostname: url.hostname });
+    } catch { return null; }
+  }
+  return { text, links };
+}
+
+function Education({ value }: { value: string }) {
+  const sources = splitSources(value);
+  return <>
+    <section className="value"><h2>Giá trị giáo dục</h2><p>{sources?.text ?? value}</p></section>
+    {sources && <footer>
+      <section aria-label="Nguồn tư liệu">
+        <strong>Nguồn tư liệu</strong>
+        {sources.links.map(({ href, hostname }, index) =>
+          <a key={index + href} href={href} target="_blank" rel="noopener noreferrer">
+            {index + 1}. {hostname}<span className="sr-only"> (mở trong thẻ mới)</span>
+          </a>)}
+      </section>
+    </footer>}
+  </>;
 }
