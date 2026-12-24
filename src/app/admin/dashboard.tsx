@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { api, checkVersion, detail, problem, sites, type Area, type Detail, type Row } from "./client";
+import { Editor } from "./editor";
+
+const defaults = { query: "", communeId: "", includeDeleted: false };
+type Filters = typeof defaults;
+type Listing = { items: Row[]; nextCursor: string | null };
+
+export function Dashboard() {
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [listVersion, resetList] = useState(0);
+  const [filters, setFilters] = useState(defaults);
+  const [editing, setEditing] = useState<Detail | null>();
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ data: Area[] }>("/api/communes", "GET", undefined, controller.signal).then(({ body }) => {
+      if (controller.signal.aborted) return;
+      if (!body.data.length) { setFailed(true); return; }
+      setAreas(body.data.sort((a, b) => a.name.localeCompare(b.name, "vi")));
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  function change(site?: Detail | null, message = "") {
+    setEditing(site);
+    setRevision(n => n + 1);
+    setNotice(message);
+    requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+  }
+
+  if (failed || !areas.length) return <div className="sheet center" role="status">
+    {failed ? <>Không tải được danh sách xã, phường.
+      <button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Thử lại</button></> : "Đang tải danh sách xã, phường…"}
+  </div>;
+
+  return <>
+    <div className="titleRow">
+      <div>
+        <h2 tabIndex={-1} ref={heading}>{editing === undefined ? "Quản lý di tích" :
+          editing === null ? "Thêm di tích" : editing.deletedAt ? "Di tích đã xóa" : "Chỉnh sửa di tích"}</h2>
+        <p>{editing === undefined ? "Tra cứu và cập nhật nội dung trên bản đồ Cà Mau." :
+          editing?.deletedAt ? "Di tích đã được ẩn khỏi trang công khai." : "Nội dung được công khai ngay khi lưu."}</p>
+      </div>
+      {editing === undefined && <button className="primary" onClick={() => change(null)}>
+        <span aria-hidden="true">＋</span> Thêm di tích
+      </button>}
+    </div>
+    {notice && <p role="status" className="success">{notice}</p>}
+    {editing === undefined ? <div className="sheet">
+      <div className="filters">
+        <label>Tên di tích<input type="search" placeholder="Tìm theo tên…" maxLength={240} value={filters.query}
+          onChange={e => setFilters({ ...filters, query: e.target.value })}/></label>
+        <label>Xã, phường<select value={filters.communeId}
+          onChange={e => setFilters({ ...filters, communeId: e.target.value })}>
+          <option value="">Tất cả xã, phường ({areas.length})</option>
+          {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+        </select></label>
+        <label className="tick"><input type="checkbox" checked={filters.includeDeleted}
+          onChange={e => setFilters({ ...filters, includeDeleted: e.target.checked })}/>Gồm cả đã xóa</label>
+        <button onClick={() => { setFilters(defaults); resetList(n => n + 1); setNotice(""); }}>Đặt lại</button>
+      </div>
+      <SiteRows key={JSON.stringify([filters, listVersion])} filters={filters} open={change}
+        removed={message => { setNotice(message); resetList(n => n + 1); }}/>
+    </div> : <Editor key={revision} onDirty={() => setNotice("")} site={editing} areas={areas} change={change}/>}
+  </>;
+}
+
+function SiteRows({ filters, open, removed }: {
+  filters: Filters; open: (site: Detail) => void; removed: (message: string) => void;
+}) {
+  const [list, setList] = useState<Listing>();
+  const [request, setRequest] = useState({ cursor: "" });
+  const [stage, setStage] = useState<"loading" | "error" | "done">("loading");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      const params = new URLSearchParams({ limit: "20", includeDeleted: String(filters.includeDeleted) });
+      if (filters.query.trim()) params.set("query", filters.query.trim());
+      if (filters.communeId) params.set("communeId", filters.communeId);
+      if (request.cursor) params.set("cursor", request.cursor);
+      try {
+        const { body } = await api<Listing>(sites + "?" + params, "GET", undefined, controller.signal);
+        if (controller.signal.aborted) return;
+        setList(old => ({ ...body, items: [...(old?.items ?? []), ...body.items] }));
+        setStage("done");
+      } catch (err) {
+        if (!controller.signal.aborted) { setStage("error"); setError(problem(err).message); }
+      }
+    }, filters.query && !request.cursor ? 250 : 0);
+    return () => { active.current = false; clearTimeout(timer); controller.abort(); };
+  }, [filters, request]);
+
+  async function action(row: Row, deleting: boolean) {
+    if (busy || (deleting && !window.confirm("Xóa “" + row.name + "”? Di tích sẽ bị ẩn ngay và các tệp sẽ được yêu cầu xóa."))) return;
+    setBusy(row.id); setError("");
+    try {
+      if (!deleting) {
+        const site = await detail(row.id);
+        if (active.current) open(site);
+      } else {
+        await checkVersion(row);
+        const { status } = await api(sites + "/" + row.id, "DELETE");
+        removed(status === 202 ? "Đã ẩn di tích. Tệp đang chờ xóa. Chọn “Gồm cả đã xóa” để thử lại." : "Đã xóa di tích.");
+      }
+    } catch (err) { setError(problem(err).message); }
+    finally { setBusy(""); }
+  }
+
+  return <>
+    {error && <p role="alert">{error}</p>}
+    {list && list.items.length > 0 && <table>
+      <caption className="sr-only">Danh sách di tích</caption>
+      <thead><tr><th>Di tích</th><th>Xã, phường</th><th>Trạng thái</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
+      <tbody>{list.items.map(row => <tr key={row.id}>
+        <td><strong>{row.name}</strong></td><td>{row.commune.name}</td>
+        <td><span className={row.deletedAt ? "badge muted" : "badge"}>{row.deletedAt ? "Đã xóa" : "Công khai"}</span></td>
+        <td><time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString("vi-VN")}</time></td>
+        <td><div className="buttons">
+          <button onClick={() => action(row, false)} disabled={!!busy} aria-label={(row.deletedAt ? "Xem " : "Sửa ") + row.name}>
+            {busy === row.id ? "Đang xử lý…" : row.deletedAt ? "Xem" : "Sửa"}
+          </button>
+          {!row.deletedAt && <button className="danger" disabled={!!busy} aria-label={"Xóa " + row.name}
+            onClick={() => action(row, true)}>Xóa</button>}
+        </div></td>
+      </tr>)}</tbody>
+    </table>}
+    <div className="listFoot">
+      <span role="status">{stage === "loading" ? "Đang tải di tích…" :
+        list?.items.length ? "Đang hiển thị " + list.items.length + " di tích" :
+          stage === "done" ? "Không có di tích phù hợp." : ""}</span>
+      {stage !== "loading" && (stage === "error" || list?.nextCursor || error) &&
+        <button disabled={!!busy} onClick={() => {
+          const reset = stage === "done" && !!error;
+          if (reset) setList(undefined);
+          setError(""); setStage("loading"); setRequest({ cursor: reset ? "" : list?.nextCursor ?? "" });
+        }}>{stage === "error" ? "Thử lại" : error ? "Tải lại danh sách" : "Xem thêm"}</button>}
+    </div>
+  </>;
+}
