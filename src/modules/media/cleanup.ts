@@ -1,3 +1,4 @@
+import { cleanupDelayMs } from "./storage";
 import type { PrismaClient } from "../../generated/prisma/client";
 
 export interface ObjectRemoval {
@@ -9,13 +10,16 @@ const unavailable = "Chưa cấu hình dịch vụ lưu trữ.";
 const unconfirmed = "Chưa xác nhận được việc xóa tệp.";
 
 export function safeCleanupError(value: string | null) {
+  if (value === "UPLOAD_METADATA_MISMATCH") return "Thông tin tệp không khớp.";
   return value === null || value === unavailable ? value : unconfirmed;
 }
 
 // Call after committing DELETING. Never hold a database lock during storage I/O.
-export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: ObjectRemoval) {
+export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: ObjectRemoval, mediaId?: string) {
+  // Removing early would re-enable an unexpired conditional PUT on the same key.
+  const outstanding = { siteId, id: mediaId, objectDeletedAt: null };
   const pending = await db.siteMedia.findMany({
-    where: { siteId, status: "DELETING", objectDeletedAt: null },
+    where: { ...outstanding, status: "DELETING", createdAt: { lte: new Date(Date.now() - cleanupDelayMs) } },
     select: { id: true, objectKey: true },
   });
   for (const { id, objectKey } of pending) {
@@ -34,5 +38,5 @@ export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: O
       },
     });
   }
-  return db.siteMedia.count({ where: { siteId, objectDeletedAt: null } });
+  return db.siteMedia.count({ where: outstanding });
 }

@@ -103,7 +103,7 @@ test("admin CRUD and immediate visibility through public HTTP endpoints", async 
 
       await db.siteMedia.create({ data: {
         siteId: site.id, status: "READY", mediaType: "IMAGE", mimeType: "image/jpeg",
-        displayOrder: 0, objectKey: prefix + "/sample", lastStorageError: "private fixture error",
+        displayOrder: 0, createdAt: new Date(Date.now() - 600000), objectKey: prefix + "/sample", lastStorageError: "private fixture error",
         sizeBytes: BigInt("9007199254740993"),
       } });
       const ready = (await get(path)).data.media[0];

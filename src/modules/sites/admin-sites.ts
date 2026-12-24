@@ -74,18 +74,24 @@ async function readDetail(tx: Tx, id: string) {
   } };
 }
 
-async function activeCommune(tx: Tx, id: string) {
+async function activeCommune(tx: Tx, id: string, onMissing?: () => SiteError) {
   // Keep the commune active through commit, including during a concurrent deactivation.
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM "Commune" WHERE id = ${id}::uuid AND "isActive" FOR SHARE`;
-  if (!rows.length) throw new SiteError(404, "COMMUNE_NOT_FOUND", "Không tìm thấy xã, phường đang hoạt động.");
+  if (!rows.length) throw onMissing?.() ?? new SiteError(404, "COMMUNE_NOT_FOUND", "Không tìm thấy xã, phường đang hoạt động.");
 }
 
-async function lockSite(tx: Tx, id: string) {
+export async function lockSite(tx: Tx, id: string) {
   const [site] = await tx.$queryRaw<{ communeId: string; deletedAt: Date | null }[]>`
     SELECT "communeId", "deletedAt" FROM "Site" WHERE id = ${id}::uuid FOR UPDATE`;
   if (!site) throw missing();
   return site;
+}
+
+export async function lockLiveSite(tx: Tx, id: string) {
+  const site = await lockSite(tx, id);
+  if (site.deletedAt) throw missing();
+  await activeCommune(tx, site.communeId, missing);
 }
 
 type Milestones = ReturnType<typeof createInput>["milestones"];

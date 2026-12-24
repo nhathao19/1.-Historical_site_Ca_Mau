@@ -1,3 +1,4 @@
+import { withStorage } from "../media/r2";
 import { sameOrigin } from "../auth/http";
 import { currentAdmin } from "../auth/runtime";
 import { createClient } from "../../server/persistence/prisma";
@@ -5,7 +6,7 @@ import { createInput, deleteInput, invalid, patchInput, SiteError, uuid } from "
 import { adminDetail, adminList, createSite, deleteSite, patchSite } from "./admin-sites";
 import { InvalidPage } from "./public-page";
 
-const headers = { "Cache-Control": "private, no-store" };
+const headersForAdmin = { "Cache-Control": "private, no-store" };
 const shared = globalThis as typeof globalThis & { communeDb?: ReturnType<typeof createClient> };
 
 async function body(request: Request): Promise<unknown> {
@@ -36,10 +37,12 @@ function errorResponse(error: unknown) {
     problem = new SiteError(409, "CONFLICT", "Dữ liệu đang thay đổi. Vui lòng tải lại và thử lại.");
   }
   const { status, code, message, fields } = problem;
-  return Response.json({ error: { code, message, fields } }, { status, headers });
+  return Response.json({ error: { code, message, fields } }, { status, headers: headersForAdmin });
 }
 
-export async function adminRequest(request: Request, siteId?: string) {
+export async function withAdmin(request: Request, handle: (
+  db: ReturnType<typeof createClient>, headers: typeof headersForAdmin,
+) => Promise<Response>) {
   try {
     if (!await currentAdmin()) throw new SiteError(401, "UNAUTHENTICATED", "Vui lòng đăng nhập để tiếp tục.");
     if (request.method !== "GET" && request.method !== "HEAD" && !sameOrigin(request.headers, process.env.APP_ORIGIN)) {
@@ -48,6 +51,12 @@ export async function adminRequest(request: Request, siteId?: string) {
     const url = process.env.DATABASE_URL;
     if (!url) throw Error();
     const db = shared.communeDb ??= createClient(url);
+    return await handle(db, headersForAdmin);
+  } catch (error) { return errorResponse(error); }
+}
+
+export function adminRequest(request: Request, siteId?: string) {
+  return withAdmin(request, async (db, headers) => {
     if (request.method === "GET" || request.method === "HEAD") {
       const data = siteId === undefined
         ? await adminList(db, new URL(request.url).searchParams)
@@ -63,9 +72,9 @@ export async function adminRequest(request: Request, siteId?: string) {
     }
     if (request.method === "DELETE") {
       deleteInput(await body(request));
-      const result = await deleteSite(db, id);
+      const result = await withStorage(storage => deleteSite(db, id, storage));
       return Response.json(result.body, { status: result.status, headers });
     }
     throw new SiteError(405, "FORBIDDEN", "Phương thức không được hỗ trợ.");
-  } catch (error) { return errorResponse(error); }
+  });
 }
