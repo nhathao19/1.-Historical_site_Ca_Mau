@@ -1,18 +1,18 @@
+import { Suspense } from "react";
+import { Shell, Landscape } from "@/modules/learning/shell";
+import { Explorer } from "@/modules/learning/explorer";
+
+export const metadata = { title: "Bản đồ di tích | Giáo dục truyền thống Cà Mau" };
+
 export default function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-5xl items-center px-6 py-16">
-      <section aria-labelledby="page-title" className="max-w-2xl">
-        <p className="mb-3 text-sm font-medium text-neutral-600">
-          Historical site Ca Mau
-        </p>
-        <h1 id="page-title" className="text-3xl font-semibold tracking-tight">
-          Nền tảng ứng dụng đã sẵn sàng
-        </h1>
-        <p className="mt-4 leading-7 text-neutral-700">
-          Các module dữ liệu, quản trị và trải nghiệm người học sẽ được bổ sung
-          trong những task tiếp theo.
-        </p>
-      </section>
-    </main>
-  );
+  return <Shell>
+    <div className="intro">
+      <div>
+        <h1>Khám phá di tích <em>Cà Mau</em></h1>
+        <p>Chọn một xã, phường trên bản đồ hoặc trong danh sách để tìm hiểu di tích.</p>
+      </div>
+      <Landscape/>
+    </div>
+    <Suspense fallback={<p role="status">Đang tải bản đồ…</p>}><Explorer/></Suspense>
+  </Shell>;
 }
