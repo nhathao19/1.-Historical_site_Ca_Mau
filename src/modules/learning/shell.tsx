@@ -22,9 +22,9 @@ export function Shell({ children, tradition = false }: { children: React.ReactNo
     <header><div className="frame mast">
       <Link className="brand" href="/">
         <svg aria-hidden="true" viewBox="0 0 44 44" width="44" height="44">
-          <circle cx="22" cy="22" r="22" fill="#a85035"/>
-          <path fill="#fff3d4" d="m22 5 2 6 6 .1-5 3.7 2 6-5-3.8-5 3.8 2-6-5-3.7 6-.1z"/>
-          <path fill="none" stroke="#fff3d4" strokeWidth="2" d="M8 20q9 0 14 5 5-5 14-5M8 25q9 0 14 5 5-5 14-5M9 30q8 0 13 5 5-5 13-5"/>
+          <circle cx="22" cy="17" r="9" fill="#f4c44d"/>
+          <path fill="#075aa8" d="M3 17q10 0 19 6 9-6 19-6v21H3z"/>
+          <path fill="none" stroke="white" strokeWidth="2.6" strokeLinecap="round" d="M4 20q10 0 18 6 8-6 18-6M4 26q10 0 18 6 8-6 18-6M4 32q10 0 18 6 8-6 18-6"/>
         </svg>
         <span>Giáo dục truyền thống Cà Mau</span>
       </Link>
@@ -46,8 +46,8 @@ export function Landscape() {
         <path d="M-19-37q-2-7 8-8-1-8 9-6 1-6 7-4 4-12 18-6 9-3 10 6 12-1 11 9M-15-37q8-1 11 3m11-7 8 3 13-8m-10-3 4 6 13 2"/>
       </g>
     </defs>
-    <circle cx="294" cy="65" r="33" fill="#d98055" opacity=".78"/>
-    <path stroke="#ba7e55" d="M179 58h96m-46-5h26m47 21h78m-60-7h19M36 100h310m-280 6h112m117-1h161m-260 7h83m94-20H136"/>
+    <circle cx="294" cy="65" r="33" fill="#f4b238" opacity=".78"/>
+    <path stroke="#478fb4" d="M179 58h96m-46-5h26m47 21h78m-60-7h19M36 100h310m-280 6h112m117-1h161m-260 7h83m94-20H136"/>
     <g stroke="#375c48" strokeLinecap="round">
       <path d="M113 31q12-1 18 7 6-12 21-14m13 20q6-1 10 4 5-8 14-8m-107 8q7-1 11 4 4-7 11-8" strokeWidth="2"/>
       <path fill="#78917a" d="M55 95q65-11 103 0zm244 0q76-18 158 0z"/>

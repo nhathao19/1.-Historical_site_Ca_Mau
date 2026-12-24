@@ -9,7 +9,7 @@ export default function HomePage() {
     <div className="intro">
       <div>
         <h1>Khám phá di tích <em>Cà Mau</em></h1>
-        <p>Chọn một xã, phường trên bản đồ hoặc trong danh sách để tìm hiểu di tích.</p>
+        <p>Hành trình về nguồn dành cho đoàn viên, thanh niên.</p>
       </div>
       <Landscape/>
     </div>
