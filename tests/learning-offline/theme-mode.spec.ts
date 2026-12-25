@@ -126,16 +126,42 @@ test("storage event syncs theme mode across tabs and blocked storage falls back 
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new StorageEvent("storage", {
-        key: "camau-theme",
-        newValue: "dark",
-        storageArea: window.localStorage,
-      }),
-    );
-  });
+  // Confirm React has subscribed before checking a genuine browser storage event.
+  await page.getByRole("button", { name: "Chuyển sang giao diện tối" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Chuyển sang giao diện sáng" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  const other = await page.context().newPage();
+  const unexpected: string[] = [];
+  const errors: string[] = [];
+  other.on("pageerror", error => errors.push(error.message));
+  other.on("console", message => {
+    if (/hydration|hydrating|Minified React error/i.test(message.text())) errors.push(message.text());
+  });
+  try {
+    await other.route("**/*", async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (!/^https?:$/.test(url.protocol)) return route.continue();
+      if (url.origin !== OFFLINE_ORIGIN || request.method() !== "GET" || url.pathname.startsWith("/api/")) {
+        unexpected.push(url.pathname);
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await mockCommonPublicApis(other);
+    await other.goto(OFFLINE_ORIGIN + "/");
+    await expect(other.locator("html")).toHaveAttribute("data-theme", "light");
+    await other.getByRole("button", { name: "Chuyển sang giao diện tối" }).click();
+    await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("button", { name: "Chuyển sang giao diện sáng" })).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(unexpected).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally { await other.close(); }
 
   await page.addInitScript(() => {
     const blocked = () => {
