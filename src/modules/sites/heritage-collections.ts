@@ -51,10 +51,12 @@ export type HeritageCollectionRegistry = Readonly<Record<string, HeritageCollect
  * never TraditionArticle or active unit/office locations).
  *
  * Only seed entries whose rank/theme are explicitly evidenced by approved public editorial
- * sources in this repository (`scripts/editorial/special.ts`). Leave unverified rank/theme
- * omitted or set to `"unclassified"` ("Chưa phân loại") rather than guessing.
+ * sources (`scripts/editorial/special.ts` and DUKE-verified review list). Classified ranks
+ * fail closed to `"unclassified"` unless backed by a valid HTTPS `source`; classified themes
+ * fail closed unless backed by a valid HTTPS `themeSource` or `source`.
  */
 export const HERITAGE_COLLECTION_REGISTRY: HeritageCollectionRegistry = {
+  // 3 Di tích quốc gia đặc biệt (scripts/editorial/special.ts)
   "ben-vam-lung": {
     rank: "special",
     theme: "history",
@@ -76,12 +78,79 @@ export const HERITAGE_COLLECTION_REGISTRY: HeritageCollectionRegistry = {
       "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=/xep-hang-3-di-tich-quoc-gia-dac-biet-20240719083542621.htm",
     themeSource: "https://dsvh.gov.vn/thap-vinh-hung-tinh-bac-lieu-22173",
   },
+  // 5 Di tích quốc gia (kiến trúc) — DUKE-verified
+  "thanh-hoang-co-mieu-chua-minh": {
+    rank: "national",
+    theme: "architecture",
+    rankNote: "QĐ 30-2000-QĐ/BVHTT (24/11/2000)",
+    source:
+      "https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/th%C3%A0nh-ho%C3%A0ng-c%E1%BB%95-mi%E1%BA%BFu-ch%C3%B9a-minh",
+  },
+  "phuoc-duc-co-mieu-chua-bang": {
+    rank: "national",
+    theme: "architecture",
+    rankNote: "QĐ 30/2000/QĐ-BVHTT (24/11/2000)",
+    source:
+      "https://www.camauditich.edu.vn/di-t%C3%ADch-c%E1%BA%A5p-qu%E1%BB%91c-gia-24/8-ph%C6%B0%E1%BB%9Bc-%C4%91%E1%BB%A9c-c%E1%BB%95-mi%E1%BA%BFu-ch%C3%B9a-bang",
+  },
+  "mieu-ong-bon-tra-kha": {
+    rank: "national",
+    theme: "architecture",
+    rankNote: "QĐ 70/2005/QĐ-BVHTT (16/11/2005)",
+    source:
+      "https://baocamau.vn/mieu-ong-bon-di-tich-kien-truc-nghe-thuat-cap-quoc-gia-giau-gia-tri-van-hoa-lich-su-a76381.html",
+  },
+  "dinh-tan-hung-bac-lieu": {
+    rank: "national",
+    theme: "architecture",
+    rankNote: "QĐ 963/QĐ-BVHTTDL (01/04/2014)",
+    source:
+      "https://baocamau.vn/don-nhan-bang-xep-hang-di-tich-kien-truc-nghe-thuat-quoc-gia-dinh-tan-hung-va-thien-hau-cung-a62675.html",
+  },
+  "thien-hau-cung-bac-lieu": {
+    rank: "national",
+    theme: "architecture",
+    rankNote: "QĐ 964/QĐ-BVHTTDL (01/04/2014)",
+    source:
+      "https://baocamau.vn/don-nhan-bang-xep-hang-di-tich-kien-truc-nghe-thuat-quoc-gia-dinh-tan-hung-va-thien-hau-cung-a62675.html",
+  },
+  // 1 Di tích cấp tỉnh (kiến trúc) — DUKE-verified
+  "nha-cong-tu-bac-lieu": {
+    rank: "provincial",
+    theme: "architecture",
+    rankNote: "QĐ 723/QĐ-UBND (18/04/2019)",
+    source:
+      "https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/nh%C3%A0-c%C3%B4ng-t%E1%BB%AD-b%E1%BA%A1c-li%C3%AAu-nh%C3%A0-s%E1%BB%91-15",
+  },
+  // 3 Di tích chưa phân loại cấp hiện hành — DUKE-verified themeSource only
+  "khu-luu-niem-nhac-si-cao-van-lau": {
+    rank: "unclassified",
+    theme: "person",
+    themeSource:
+      "https://bvhttdl.gov.vn/Pages/chi-tiet.aspx?url=%2Ftham-khu-luu-niem-nhac-si-cao-van-lau-nguoi-khai-sinh-don-ca-tai-tu-nam-bo-a623396.htm",
+  },
+  "cai-nhuc-tan-thanh": {
+    rank: "unclassified",
+    theme: "person",
+    themeSource:
+      "https://baocamau.vn/index.php/khanh-thanh-nha-tuong-niem-cai-nhuc-tan-thanh-a30024.html",
+  },
+  "dinh-than-tan-thanh": {
+    rank: "unclassified",
+    theme: "culture",
+    themeSource: "https://baocamau.vn/sac-than-o-dinh-tan-thanh-a27476.html",
+  },
 };
 
 export type HeritageCollectionFilters = {
   commune: string | null;
   rank: HeritageRank | null;
   theme: HeritageTheme | null;
+};
+
+export type HeritageCollectionCommuneOption = {
+  slug: string;
+  name: string;
 };
 
 export type HeritageCollectionItem = {
@@ -104,6 +173,7 @@ export type HeritageCollectionsResponse = {
   total: number;
   filters: HeritageCollectionFilters;
   options: {
+    communes: HeritageCollectionCommuneOption[];
     ranks: readonly { value: HeritageRank; label: string }[];
     themes: readonly { value: HeritageTheme; label: string }[];
   };
@@ -168,20 +238,38 @@ export function getHeritageCollectionMeta(
   if (!entry || typeof entry !== "object") {
     return null;
   }
-  const rank: HeritageRank =
+
+  const verifiedSource = safePublicHttpsUrl(entry.source);
+  const verifiedThemeSource = safePublicHttpsUrl(entry.themeSource);
+  const rawRank: HeritageRank =
     entry.rank && VALID_RANKS.has(entry.rank) ? entry.rank : "unclassified";
-  const theme: HeritageTheme =
+  const rawTheme: HeritageTheme =
     entry.theme && VALID_THEMES.has(entry.theme) ? entry.theme : "unclassified";
+
+  // Fail closed: classified rank requires a valid HTTPS source; otherwise unclassified with null note.
+  const rank: HeritageRank =
+    rawRank !== "unclassified" && verifiedSource ? rawRank : "unclassified";
+  const source = rank !== "unclassified" ? verifiedSource : null;
   const rankNote =
-    typeof entry.rankNote === "string" && entry.rankNote.trim().length > 0
+    rank !== "unclassified" &&
+    typeof entry.rankNote === "string" &&
+    entry.rankNote.trim().length > 0
       ? entry.rankNote.trim()
       : null;
+
+  // Fail closed: classified theme requires a valid HTTPS themeSource or source.
+  const theme: HeritageTheme =
+    rawTheme !== "unclassified" && (verifiedThemeSource || verifiedSource)
+      ? rawTheme
+      : "unclassified";
+  const themeSource =
+    theme !== "unclassified" ? (verifiedThemeSource ?? verifiedSource) : null;
 
   return {
     rank,
     theme,
-    source: safePublicHttpsUrl(entry.source),
-    themeSource: safePublicHttpsUrl(entry.themeSource),
+    source,
+    themeSource,
     rankNote,
   };
 }
@@ -240,10 +328,7 @@ function formatShortIntroduction(value: string | null | undefined): string | nul
   return chars.slice(0, COLLECTIONS_INTRO_MAX_LENGTH - 1).join("").trimEnd() + "…";
 }
 
-function selectAllowlistedSlugs(
-  registry: HeritageCollectionRegistry,
-  filters: HeritageCollectionFilters,
-): string[] {
+function getAllAllowlistedSlugs(registry: HeritageCollectionRegistry): string[] {
   const slugs = Object.keys(registry);
   if (slugs.length > COLLECTIONS_MAX_ITEMS) {
     throw new CollectionError(
@@ -252,13 +337,7 @@ function selectAllowlistedSlugs(
       "Phạm vi bộ sưu tập vượt quá giới hạn hiện tại.",
     );
   }
-  return slugs.filter(slug => {
-    const meta = getHeritageCollectionMeta(slug, registry);
-    if (!meta) return false;
-    if (filters.rank !== null && meta.rank !== filters.rank) return false;
-    if (filters.theme !== null && meta.theme !== filters.theme) return false;
-    return true;
-  });
+  return slugs;
 }
 
 function emptyResponse(filters: HeritageCollectionFilters): HeritageCollectionsResponse {
@@ -267,6 +346,7 @@ function emptyResponse(filters: HeritageCollectionFilters): HeritageCollectionsR
     total: 0,
     filters,
     options: {
+      communes: [],
       ranks: HERITAGE_RANK_OPTIONS,
       themes: HERITAGE_THEME_OPTIONS,
     },
@@ -283,20 +363,18 @@ export async function listHeritageCollections(
 ): Promise<HeritageCollectionsResponse> {
   const filters = parseCollectionFilters(params);
   const registry = options?.registry ?? HERITAGE_COLLECTION_REGISTRY;
-  const matchingSlugs = selectAllowlistedSlugs(registry, filters);
+  const allSlugs = getAllAllowlistedSlugs(registry);
 
-  if (matchingSlugs.length === 0) {
+  if (allSlugs.length === 0) {
     return emptyResponse(filters);
   }
 
+  // Query all allowlisted active sites so locality options stay stable across active filters.
   const rows = await db.site.findMany({
     where: {
-      slug: { in: matchingSlugs },
+      slug: { in: allSlugs },
       deletedAt: null,
-      commune: {
-        isActive: true,
-        ...(filters.commune ? { slug: filters.commune } : {}),
-      },
+      commune: { isActive: true },
     },
     orderBy: [{ name: "asc" }, { slug: "asc" }],
     take: COLLECTIONS_QUERY_TAKE,
@@ -332,10 +410,17 @@ export async function listHeritageCollections(
     );
   }
 
+  const communeMap = new Map<string, string>();
   const items: HeritageCollectionItem[] = [];
+
   for (const row of rows) {
     const meta = getHeritageCollectionMeta(row.slug, registry);
     if (!meta) continue;
+
+    if (!communeMap.has(row.commune.slug)) {
+      communeMap.set(row.commune.slug, row.commune.name);
+    }
+
     if (filters.rank !== null && meta.rank !== filters.rank) continue;
     if (filters.theme !== null && meta.theme !== filters.theme) continue;
     if (filters.commune !== null && row.commune.slug !== filters.commune) continue;
@@ -365,11 +450,17 @@ export async function listHeritageCollections(
 
   items.sort((a, b) => a.name.localeCompare(b.name, "vi") || a.slug.localeCompare(b.slug));
 
+  const communes: HeritageCollectionCommuneOption[] = Array.from(
+    communeMap.entries(),
+    ([slug, name]) => ({ slug, name }),
+  ).sort((a, b) => a.name.localeCompare(b.name, "vi") || a.slug.localeCompare(b.slug));
+
   return {
     items,
     total: items.length,
     filters,
     options: {
+      communes,
       ranks: HERITAGE_RANK_OPTIONS,
       themes: HERITAGE_THEME_OPTIONS,
     },

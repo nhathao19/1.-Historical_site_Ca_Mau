@@ -13,10 +13,26 @@ import {
   safePublicHttpsUrl,
   type HeritageCollectionRegistry,
 } from "../../src/modules/sites/heritage-collections";
+import { parseCollectionsPayload } from "../../src/modules/learning/heritage-collections-validation";
 import { DeliveryUnavailable } from "../../src/modules/media/delivery";
 import { publicQuery } from "../../src/modules/sites/public-http";
 
 const TEST_ORIGIN = "https://media.example.test";
+
+const EXPECTED_REGISTRY_SLUGS = [
+  "ben-vam-lung",
+  "cai-nhuc-tan-thanh",
+  "can-cu-cai-chanh",
+  "dinh-tan-hung-bac-lieu",
+  "dinh-than-tan-thanh",
+  "khu-luu-niem-nhac-si-cao-van-lau",
+  "mieu-ong-bon-tra-kha",
+  "nha-cong-tu-bac-lieu",
+  "phuoc-duc-co-mieu-chua-bang",
+  "thanh-hoang-co-mieu-chua-minh",
+  "thap-co-vinh-hung",
+  "thien-hau-cung-bac-lieu",
+];
 
 const SYNTHETIC_REGISTRY: HeritageCollectionRegistry = {
   "site-alpha": {
@@ -99,37 +115,105 @@ afterEach(() => {
 });
 
 describe("HERITAGE_COLLECTION_REGISTRY", () => {
-  test("seeds only the 3 verified special national heritage sites from special.ts", () => {
-    expect(Object.keys(HERITAGE_COLLECTION_REGISTRY).sort()).toEqual([
-      "ben-vam-lung",
-      "can-cu-cai-chanh",
-      "thap-co-vinh-hung",
-    ]);
+  test("seeds exact 12 verified heritage slugs (3 special + 5 national + 1 provincial + 3 rank-unclassified)", () => {
+    expect(Object.keys(HERITAGE_COLLECTION_REGISTRY).sort()).toEqual(EXPECTED_REGISTRY_SLUGS);
 
-    for (const slug of Object.keys(HERITAGE_COLLECTION_REGISTRY)) {
+    const byRank = { special: 0, national: 0, provincial: 0, unclassified: 0 };
+    for (const slug of EXPECTED_REGISTRY_SLUGS) {
       const meta = getHeritageCollectionMeta(slug);
       expect(meta).not.toBeNull();
-      expect(meta?.rank).toBe("special");
-      expect(meta?.source).toMatch(/^https:\/\//);
+      if (!meta) continue;
+      byRank[meta.rank] += 1;
+      if (meta.rank !== "unclassified") {
+        expect(meta.source).toMatch(/^https:\/\//);
+        expect(meta.rankNote).toBeTruthy();
+      } else {
+        expect(meta.source).toBeNull();
+        expect(meta.rankNote).toBeNull();
+      }
+      if (meta.theme !== "unclassified") {
+        expect(meta.themeSource).toMatch(/^https:\/\//);
+      }
     }
+
+    expect(byRank).toEqual({ special: 3, national: 5, provincial: 1, unclassified: 3 });
   });
 
   test("returns null for unregistered and prototype slugs", () => {
     expect(getHeritageCollectionMeta("unknown-slug")).toBeNull();
+    expect(getHeritageCollectionMeta("trung-doan-896")).toBeNull();
     expect(getHeritageCollectionMeta("constructor")).toBeNull();
     expect(getHeritageCollectionMeta("toString")).toBeNull();
     expect(getHeritageCollectionMeta("__proto__")).toBeNull();
   });
 
-  test("resolves omitted rank/theme to unclassified with Chưa phân loại label", () => {
-    const meta = getHeritageCollectionMeta("site-unclassified", SYNTHETIC_REGISTRY);
-    expect(meta).toEqual({
+  test("fails closed when classified rank or theme lacks valid HTTPS source", () => {
+    const registry: HeritageCollectionRegistry = {
+      "no-source": { rank: "national", theme: "history", rankNote: "QĐ thiếu nguồn" },
+      "http-source": {
+        rank: "provincial",
+        theme: "architecture",
+        rankNote: "QĐ http không hợp lệ",
+        source: "http://example.gov.vn/bad",
+      },
+      "js-source": {
+        rank: "special",
+        theme: "person",
+        rankNote: "QĐ js",
+        source: "javascript:alert(1)",
+        themeSource: "http://example.gov.vn/bad-theme",
+      },
+      "theme-only-valid": {
+        rank: "national",
+        rankNote: "QĐ không có source hợp lệ",
+        source: "http://bad.example.com",
+        theme: "culture",
+        themeSource: "https://baocamau.vn/valid-theme",
+      },
+      "source-backs-theme": {
+        rank: "national",
+        rankNote: "QĐ hợp lệ",
+        source: "https://dsvh.gov.vn/valid",
+        theme: "architecture",
+      },
+    };
+
+    expect(getHeritageCollectionMeta("no-source", registry)).toEqual({
       rank: "unclassified",
       theme: "unclassified",
       source: null,
       themeSource: null,
       rankNote: null,
     });
+    expect(getHeritageCollectionMeta("http-source", registry)).toEqual({
+      rank: "unclassified",
+      theme: "unclassified",
+      source: null,
+      themeSource: null,
+      rankNote: null,
+    });
+    expect(getHeritageCollectionMeta("js-source", registry)).toEqual({
+      rank: "unclassified",
+      theme: "unclassified",
+      source: null,
+      themeSource: null,
+      rankNote: null,
+    });
+    expect(getHeritageCollectionMeta("theme-only-valid", registry)).toEqual({
+      rank: "unclassified",
+      theme: "culture",
+      source: null,
+      themeSource: "https://baocamau.vn/valid-theme",
+      rankNote: null,
+    });
+    expect(getHeritageCollectionMeta("source-backs-theme", registry)).toEqual({
+      rank: "national",
+      theme: "architecture",
+      source: "https://dsvh.gov.vn/valid",
+      themeSource: "https://dsvh.gov.vn/valid",
+      rankNote: "QĐ hợp lệ",
+    });
+
     expect(HERITAGE_RANK_LABELS.unclassified).toBe("Chưa phân loại");
     expect(HERITAGE_THEME_LABELS.unclassified).toBe("Chưa phân loại");
   });
@@ -197,7 +281,7 @@ describe("parseCollectionFilters", () => {
 });
 
 describe("listHeritageCollections", () => {
-  test("queries DB with allowlist, deletedAt=null, commune.isActive=true, safe media filters, and strict select", async () => {
+  test("queries DB with full allowlist, deletedAt=null, commune.isActive=true, safe media filters, and strict select", async () => {
     const findMany = vi.fn(async () => makeSyntheticRows());
     const db = { site: { findMany } } as unknown as Parameters<typeof listHeritageCollections>[0];
 
@@ -234,7 +318,11 @@ describe("listHeritageCollections", () => {
       },
     });
 
-    // Unregistered and prototype-keyed rows are excluded; remaining sorted deterministically (vi).
+    expect(result.options.communes).toEqual([
+      { slug: "xa-bac", name: "Xã Bắc" },
+      { slug: "xa-nam", name: "Xã Nam" },
+    ]);
+
     expect(result.total).toBe(3);
     expect(result.items.map(item => item.slug)).toEqual([
       "site-alpha",
@@ -242,7 +330,6 @@ describe("listHeritageCollections", () => {
       "site-beta",
     ]);
 
-    // Safe cover image URL and null when absent.
     const alpha = result.items[0];
     expect(alpha.coverImageUrl).toBeNull();
     expect(alpha.introduction).toHaveLength(COLLECTIONS_INTRO_MAX_LENGTH);
@@ -254,12 +341,12 @@ describe("listHeritageCollections", () => {
     expect(unclassified.theme).toBe("unclassified");
     expect(unclassified.themeLabel).toBe("Chưa phân loại");
     expect(unclassified.source).toBeNull();
+    expect(unclassified.themeSource).toBeNull();
     expect(unclassified.introduction).toBeNull();
     expect(unclassified.coverImageUrl).toBe(
       `${TEST_ORIGIN}/media/22222222-2222-4222-8222-222222222222`,
     );
 
-    // No private/extra fields leaked (address, coords, article, internal ids).
     const beta = result.items[2];
     expect(beta).toEqual({
       slug: "site-beta",
@@ -271,7 +358,7 @@ describe("listHeritageCollections", () => {
       theme: "architecture",
       themeLabel: "Kiến trúc",
       source: "https://example.gov.vn/site-beta",
-      themeSource: null,
+      themeSource: "https://example.gov.vn/site-beta",
       rankNote: null,
       coverImageUrl: `${TEST_ORIGIN}/media/11111111-1111-4111-8111-111111111111`,
     });
@@ -283,7 +370,7 @@ describe("listHeritageCollections", () => {
     expect("deletedAt" in beta).toBe(false);
   });
 
-  test("filters by commune, rank, and theme individually and together", async () => {
+  test("preserves full unfiltered commune options when filtering by commune, rank, or theme", async () => {
     const findMany = vi.fn(async () => makeSyntheticRows());
     const db = { site: { findMany } } as unknown as Parameters<typeof listHeritageCollections>[0];
 
@@ -294,6 +381,10 @@ describe("listHeritageCollections", () => {
     );
     expect(byRank.items.map(i => i.slug)).toEqual(["site-unclassified"]);
     expect(byRank.total).toBe(1);
+    expect(byRank.options.communes).toEqual([
+      { slug: "xa-bac", name: "Xã Bắc" },
+      { slug: "xa-nam", name: "Xã Nam" },
+    ]);
 
     const byCommuneAndTheme = await listHeritageCollections(
       db,
@@ -302,18 +393,14 @@ describe("listHeritageCollections", () => {
     );
     expect(byCommuneAndTheme.items.map(i => i.slug)).toEqual(["site-beta"]);
     expect(byCommuneAndTheme.total).toBe(1);
-    expect(findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          slug: { in: ["site-beta"] },
-          commune: { isActive: true, slug: "xa-bac" },
-        }),
-      }),
-    );
+    expect(byCommuneAndTheme.options.communes).toEqual([
+      { slug: "xa-bac", name: "Xã Bắc" },
+      { slug: "xa-nam", name: "Xã Nam" },
+    ]);
   });
 
-  test("returns empty response without calling DB when no allowlisted slug matches filters", async () => {
-    const findMany = vi.fn(async () => []);
+  test("returns empty items while preserving commune options when no item matches active filters", async () => {
+    const findMany = vi.fn(async () => makeSyntheticRows());
     const db = { site: { findMany } } as unknown as Parameters<typeof listHeritageCollections>[0];
 
     const result = await listHeritageCollections(
@@ -323,7 +410,10 @@ describe("listHeritageCollections", () => {
     );
     expect(result.items).toEqual([]);
     expect(result.total).toBe(0);
-    expect(findMany).not.toHaveBeenCalled();
+    expect(result.options.communes).toEqual([
+      { slug: "xa-bac", name: "Xã Bắc" },
+      { slug: "xa-nam", name: "Xã Nam" },
+    ]);
   });
 
   test("validates query before calling DB", async () => {
@@ -386,6 +476,44 @@ describe("listHeritageCollections", () => {
         registry: SYNTHETIC_REGISTRY,
       }),
     ).rejects.toBeInstanceOf(DeliveryUnavailable);
+  });
+});
+
+describe("parseCollectionsPayload", () => {
+  test("strips unsafe source URLs and extra fields, rejects mismatched total", () => {
+    const parsed = parseCollectionsPayload({
+      items: [
+        {
+          slug: "site-a",
+          name: "Di tích Mẫu A",
+          introduction: "Giới thiệu",
+          commune: { slug: "xa-a", name: "Xã A", extra: "hidden" },
+          rank: "national",
+          rankLabel: "Di tích quốc gia",
+          theme: "architecture",
+          themeLabel: "Kiến trúc",
+          source: "http://insecure.example.com",
+          themeSource: "https://baocamau.vn/ok",
+          rankNote: "QĐ mẫu",
+          coverImageUrl: null,
+          address: "hidden",
+        },
+      ],
+      total: 1,
+      filters: { commune: null, rank: null, theme: null },
+      options: {
+        communes: [{ slug: "xa-a", name: "Xã A" }],
+        ranks: [{ value: "national", label: "Di tích quốc gia" }],
+        themes: [{ value: "architecture", label: "Kiến trúc" }],
+      },
+    });
+    expect(parsed.items[0].source).toBeNull();
+    expect(parsed.items[0].themeSource).toBe("https://baocamau.vn/ok");
+    expect("address" in parsed.items[0]).toBe(false);
+
+    expect(() => parseCollectionsPayload({ items: [], total: 2 })).toThrow(
+      "Dữ liệu bộ sưu tập không hợp lệ. Vui lòng thử lại.",
+    );
   });
 });
 
