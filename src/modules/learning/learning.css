@@ -1,18 +1,20 @@
 .learn {
-  /* Approved Stitch Design Tokens (A-15.1) — local only, zero remote requests */
-  --canvas: #FAF7F0;
-  --paper: #FFFFFF;
-  --surface-soft: #F3EFE6;
-  --navy: #12365B;
-  --ink: #12365B;
-  --primary: #1466B8;
-  --gold: #D7A23A;
-  --on-gold: #12365B;
-  --accent: #C32635;
-  --text: #1C1C18;
-  --text-muted: #4A4A43;
-  --line: #C9C6C0;
-  --line-subtle: #E2DFD7;
+  /* Approved Stitch Design Tokens — mapped to global light/dark semantic tokens */
+  --canvas: var(--color-surface, #FAF7F0);
+  --paper: var(--color-surface-container-lowest, #FFFFFF);
+  --surface-soft: var(--color-surface-container-low, #F3EFE6);
+  --navy: var(--color-primary, #12365B);
+  --ink: var(--color-primary, #12365B);
+  --primary: var(--color-secondary, #1466B8);
+  --gold: var(--color-tertiary, #D7A23A);
+  --on-gold: var(--color-on-tertiary, #12365B);
+  --accent: var(--color-accent, #C32635);
+  --text: var(--color-on-surface, #1C1C18);
+  --text-muted: var(--color-on-surface-variant, #4A4A43);
+  --line: var(--color-outline-variant, #C9C6C0);
+  --line-subtle: var(--color-outline-variant, #E2DFD7);
+  --mangrove: var(--color-mangrove, #0D7A6B);
+  --purple: var(--color-purple, #6A3FA0);
 
   /* Spacing scale (4 / 8 / 16 / 24 / 32 / 48 / 64) */
   --space-1: 4px;
@@ -143,24 +145,40 @@
   min-height: 360px;
   overflow: hidden;
   isolation: isolate;
-  background-color: #F3F0EA;
-  background-image: radial-gradient(rgba(18, 54, 91, 0.055) 1px, transparent 0);
+  background-color: var(--color-surface-container-low, #F3F0EA);
+  background-image: radial-gradient(var(--theme-grain-dot, rgba(18, 54, 91, 0.055)) 1px, transparent 0);
   background-size: 20px 20px;
 }
 .atlas .mapHost { position: absolute; inset: 0; font-family: inherit; }
 .atlas .mapName {
   user-select: none; pointer-events: none; font-size: 12px; line-height: 17px;
-  font-weight: 700; color: #183f30; white-space: nowrap;
+  font-weight: 700; color: #163d34; white-space: nowrap;
   text-shadow: 0 0 3px #fffdeb, 1px 1px 1px #fffdeb, -1px -1px 1px #fffdeb;
 }
-.mapName:after { content: ""; display: block; width: 7px; height: 7px; margin: 0 auto -3px; border-radius: 50%; border: 1.5px solid white; background: var(--navy); }
-.atlas .mapNameContent { color: var(--navy); text-shadow: 0 0 3px white, 1px 1px 1px white, -1px -1px 1px white; }
-.mapNameContent:after { background: var(--primary); width: 9px; height: 9px; }
+.mapName:after { content: ""; display: block; width: 7px; height: 7px; margin: 0 auto -3px; border-radius: 50%; border: 1.5px solid white; background: #12365B; }
+.atlas .mapNameContent { color: #0B3156; text-shadow: 0 0 3px white, 1px 1px 1px white, -1px -1px 1px white; }
+.mapNameContent:after { background: #1466B8; width: 9px; height: 9px; }
+
+html[data-theme="dark"] .atlas .mapName {
+  color: #E6F2FF;
+  text-shadow: 0 1px 3px #0A1726, 0 0 5px #0A1726;
+}
+html[data-theme="dark"] .mapName:after {
+  border-color: #101C2C;
+  background: #B6D8FF;
+}
+html[data-theme="dark"] .atlas .mapNameContent {
+  color: #FFE8B5;
+  text-shadow: 0 1px 3px #0A1726, 0 0 6px #0A1726;
+}
+html[data-theme="dark"] .mapNameContent:after {
+  background: #65D6C3;
+}
 
 .mapBadge, .zoom {
   position: absolute;
   border: 1px solid var(--line);
-  box-shadow: 0 2px 8px rgba(18, 54, 91, 0.12);
+  box-shadow: var(--theme-shadow-card, 0 2px 8px rgba(18, 54, 91, 0.12));
 }
 .mapBadge {
   background: var(--paper);
@@ -211,7 +229,7 @@
   position: absolute;
   inset: auto auto 0 0;
   padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--color-surface-container-lowest, rgba(255, 255, 255, 0.92));
   border-top: 1px solid var(--line-subtle);
   border-right: 1px solid var(--line-subtle);
   border-top-right-radius: var(--radius-sm);

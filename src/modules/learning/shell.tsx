@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./learning.css";
 import navStyles from "./shell-nav.module.css";
 import { MobileNav } from "./mobile-nav";
+import { ThemeToggle } from "./theme-toggle";
 
 const paths = {
   map: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16",
@@ -68,11 +69,12 @@ export function Shell({
   return (
     <div className="learn min-h-screen flex flex-col paper-grain">
       <a className="skip" href="#noi-dung">Đến nội dung</a>
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-        <div className="max-w-[1440px] mx-auto px-gutter-md md:px-gutter-xl h-20 flex items-center justify-between gap-gutter-lg">
+      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant shadow-[0_1px_0_0_var(--color-outline-variant)]">
+        <div aria-hidden="true" style={{ height: "3px", background: "var(--theme-accent-stripe)" }} />
+        <div className="max-w-[1440px] mx-auto px-gutter-md md:px-gutter-xl h-20 flex items-center justify-between gap-gutter-sm md:gap-gutter-lg">
           <Link
             href="/"
-            className="flex items-center gap-gutter-md focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 rounded shrink-0"
+            className="flex items-center gap-gutter-sm md:gap-gutter-md focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 rounded shrink-0 min-w-0"
           >
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" className="shrink-0">
               <rect width="40" height="40" rx="4" fill="#12365B" />
@@ -80,9 +82,9 @@ export function Shell({
               <path d="M12 22V14L20 9L28 14V22" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               <circle cx="20" cy="17" r="2.5" fill="#C32635" />
             </svg>
-            <div className="flex flex-col">
-              <span className="font-headline text-headline-sm text-primary leading-tight">Bảo tàng số Cà Mau</span>
-              <span className="font-label text-label-sm text-on-surface-variant tracking-wide">Giáo dục truyền thống</span>
+            <div className="flex flex-col min-w-0">
+              <span className="font-headline text-headline-sm text-primary leading-tight truncate">Bảo tàng số Cà Mau</span>
+              <span className="font-label text-label-sm text-on-surface-variant tracking-wide truncate">Giáo dục truyền thống</span>
             </div>
           </Link>
 
@@ -101,10 +103,11 @@ export function Shell({
             </Link>
           </nav>
 
-          <div className="flex items-center gap-gutter-sm shrink-0">
+          <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
+            <ThemeToggle />
             <Link
               href="/admin"
-              className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm bg-surface-container-lowest text-primary border border-outline-variant rounded font-label text-label-md hover:border-primary transition-colors duration-state-change"
+              className="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] bg-surface-container-lowest text-primary border border-outline-variant rounded font-label text-label-md hover:border-secondary hover:bg-primary-container transition-colors duration-state-change"
             >
               <Icon name="edit" className="w-4 h-4 shrink-0" />
               <span>Biên tập</span>

@@ -15,6 +15,16 @@
   --color-on-tertiary-container: #422D00;
   --color-accent: #C32635;
   --color-on-accent: #FFFFFF;
+  --color-accent-container: #FDECEF;
+  --color-on-accent-container: #7A1822;
+  --color-mangrove: #0D7A6B;
+  --color-on-mangrove: #FFFFFF;
+  --color-mangrove-container: #D9F4EE;
+  --color-on-mangrove-container: #074239;
+  --color-purple: #6A3FA0;
+  --color-on-purple: #FFFFFF;
+  --color-purple-container: #EFE7FC;
+  --color-on-purple-container: #381B5E;
   --color-surface: #FAF7F0;
   --color-surface-container-lowest: #FFFFFF;
   --color-surface-container-low: #F3F0EA;
@@ -46,7 +56,7 @@
   --spacing-section-lg: 64px;
   --spacing-page-margin: 24px;
 
-  /* Local font fallbacks until DUKE supplies Noto Serif / Be Vietnam Pro / Source Code Pro */
+  /* Local Stitch fonts (self-hosted via stitch-fonts.css) */
   --font-display: "Noto Serif", Georgia, "Times New Roman", serif;
   --font-headline: "Noto Serif", Georgia, "Times New Roman", serif;
   --font-title: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
@@ -127,10 +137,80 @@
   --ease-image-zoom: cubic-bezier(0.2, 0, 0, 1);
 }
 
-:root {
+:root,
+html[data-theme="light"] {
   color-scheme: light;
   --background: #FAF7F0;
   --foreground: #1C1C18;
+  --color-accent-container: #FDECEF;
+  --color-on-accent-container: #7A1822;
+  --color-mangrove: #0D7A6B;
+  --color-on-mangrove: #FFFFFF;
+  --color-mangrove-container: #D9F4EE;
+  --color-on-mangrove-container: #074239;
+  --color-purple: #6A3FA0;
+  --color-on-purple: #FFFFFF;
+  --color-purple-container: #EFE7FC;
+  --color-on-purple-container: #381B5E;
+  --theme-grain-dot: rgba(18, 54, 91, 0.045);
+  --theme-shadow-card: 0 4px 16px rgba(18, 54, 91, 0.06);
+  --theme-shadow-hover: 0 10px 24px rgba(18, 54, 91, 0.12);
+  --theme-hero-gradient: linear-gradient(125deg, rgba(18, 54, 91, 0.07) 0%, rgba(20, 102, 184, 0.08) 48%, rgba(13, 122, 107, 0.08) 100%);
+  --theme-accent-stripe: linear-gradient(90deg, #12365B 0%, #1466B8 38%, #0D7A6B 68%, #D7A23A 86%, #C32635 100%);
+  --theme-error-bg: #FBF1F2;
+  --theme-error-text: #7A1822;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #101C2C;
+  --foreground: #F4F7FB;
+  --color-primary: #B6D8FF;
+  --color-on-primary: #0B2946;
+  --color-primary-container: #1B3B5C;
+  --color-on-primary-container: #E0EEFF;
+  --color-secondary: #80B9FF;
+  --color-on-secondary: #0A2036;
+  --color-secondary-container: #163C63;
+  --color-on-secondary-container: #DCEBFF;
+  --color-tertiary: #F1C15C;
+  --color-on-tertiary: #332100;
+  --color-tertiary-container: #4A350E;
+  --color-on-tertiary-container: #FFE8B5;
+  --color-accent: #FF8291;
+  --color-on-accent: #401017;
+  --color-accent-container: #4F1D26;
+  --color-on-accent-container: #FFD9DE;
+  --color-mangrove: #65D6C3;
+  --color-on-mangrove: #062C26;
+  --color-mangrove-container: #113F3A;
+  --color-on-mangrove-container: #C4F6EC;
+  --color-purple: #C6B2FF;
+  --color-on-purple: #26124D;
+  --color-purple-container: #342156;
+  --color-on-purple-container: #EDE5FF;
+  --color-surface: #101C2C;
+  --color-surface-container-lowest: #142337;
+  --color-surface-container-low: #192C40;
+  --color-surface-container: #1F344B;
+  --color-surface-container-high: #2B4259;
+  --color-on-surface: #F4F7FB;
+  --color-on-surface-variant: #CBD5E1;
+  --color-outline: #8FA3B8;
+  --color-outline-variant: #324A63;
+  --color-success: #5EE08C;
+  --color-on-success: #062E16;
+  --color-warning: #F5C451;
+  --color-on-warning: #2E1F00;
+  --color-error: #FF8A80;
+  --color-on-error: #420D0D;
+  --theme-grain-dot: rgba(182, 216, 255, 0.055);
+  --theme-shadow-card: 0 6px 20px rgba(4, 12, 24, 0.36);
+  --theme-shadow-hover: 0 12px 28px rgba(4, 12, 24, 0.5);
+  --theme-hero-gradient: linear-gradient(125deg, rgba(20, 102, 184, 0.22) 0%, rgba(16, 28, 44, 0.92) 52%, rgba(101, 214, 195, 0.14) 100%);
+  --theme-accent-stripe: linear-gradient(90deg, #80B9FF 0%, #65D6C3 42%, #F1C15C 74%, #FF8291 100%);
+  --theme-error-bg: #401A22;
+  --theme-error-text: #FFD1D6;
 }
 
 * {
@@ -149,6 +229,7 @@ body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
 }
 
 body ::selection {
@@ -161,7 +242,7 @@ body ::selection {
 }
 
 .paper-grain {
-  background-image: radial-gradient(rgba(18, 54, 91, 0.035) 1px, transparent 0);
+  background-image: radial-gradient(var(--theme-grain-dot) 1px, transparent 0);
   background-size: 20px 20px;
 }
 
