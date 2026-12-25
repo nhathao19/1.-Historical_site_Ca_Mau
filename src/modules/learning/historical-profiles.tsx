@@ -1,4 +1,5 @@
 import Image from "next/image";
+import styles from "./reader.module.css";
 import { safeMedia } from "./catalog";
 import { safeSource } from "@/modules/sites/article";
 import type { HistoricalProfile, HistoricalProfileRole } from "@/modules/traditions/profiles";
@@ -27,12 +28,12 @@ export function HistoricalProfilesSection({
   );
 
   return (
-    <section className="profilesSection" id={slug + "-leaders"} aria-labelledby={slug + "-leaders-title"}>
+    <section className={styles.profiles} id={slug + "-leaders"} aria-labelledby={slug + "-leaders-title"}>
       <h2 id={slug + "-leaders-title"}>Lãnh đạo qua các thời kỳ</h2>
       {list.length === 0 ? (
         <p className="profilesEmpty">Chưa có hồ sơ lịch sử được cập nhật cho chuyên đề này.</p>
       ) : (
-        <div className="profileGroups">
+        <div className={styles.groups}>
           {groups.map(({ role, label }) => {
             const items = list.filter(p => p.role === role).sort((a, b) => a.sortOrder - b.sortOrder);
             return (

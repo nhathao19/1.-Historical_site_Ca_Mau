@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./shell";
 import { Missing, read, type Site } from "./catalog";
 import { Story } from "./story";
+import styles from "./reader.module.css";
 
 export function SiteReader({ slug }: { slug: string }) {
   const [site, setSite] = useState<Site>();
@@ -32,20 +33,43 @@ export function SiteReader({ slug }: { slug: string }) {
   </section>;
 
   const sources = site.educationalValue ? splitSources(site.educationalValue) : null;
-  return <article className="article story">
-    <nav className="breadcrumb" aria-label="Đường dẫn">
-      <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
-      <span aria-hidden="true" className="breadcrumbSep">/</span>
-      <span className="breadcrumbCurrent" aria-current="page">{site.name}</span>
+  return <article className={styles.reader}>
+    <nav className={styles.crumbs} aria-label="Đường dẫn">
+      <Link href="/">Trang chủ</Link>
+      <span aria-hidden="true">/</span>
+      <Link href="/bo-suu-tap">Bộ sưu tập</Link>
+      <span aria-hidden="true">/</span>
+      <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)}>{site.commune.name}</Link>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{site.name}</span>
     </nav>
-    <Story slug={slug} sources={sources?.links.map(l => l.href)} heading={<div>
-      <div className="folio">Hồ sơ di tích</div>
+    <Story slug={slug} location={site} sources={sources?.links.map(l => l.href)} heading={<>
+      <div className={styles.labels}><span>Hồ sơ di tích</span><span>Giáo dục truyền thống</span></div>
       <h1>{site.name}</h1>
-      {site.address && <p className="address"><Icon name="pin"/>{site.address}</p>}
-    </div>} title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
-      {site.educationalValue && <Education slug={slug} sources={sources} value={site.educationalValue}/>}
+      {!site.article?.sections.length && site.address && <p className={`address ${styles.address}`}><Icon name="pin"/>{site.address}</p>}
+    </>} title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
+      {site.educationalValue && <section className={`value ${styles.education}`}>
+        <h2>Giá trị giáo dục</h2><p>{sources?.text ?? site.educationalValue}</p>
+      </section>}
+      <div className={styles.closing}>
+        {sources && <footer id={slug + "-sources"} className={styles.sources}>
+          <section aria-label="Nguồn tư liệu">
+            <h2>Nguồn tư liệu</h2>
+            {sources.links.map(({ href, hostname }, index) =>
+              <a id={slug + "-ref-" + (index+1)} key={index + href} href={href} target="_blank" rel="noopener noreferrer">
+                {index + 1}. {hostname}<span className="sr-only"> (mở trong thẻ mới)</span>
+              </a>)}
+          </section>
+        </footer>}
+        <nav className={styles.related} aria-label="Đọc tiếp">
+          <h2>Khám phá thêm</h2>
+          <div>
+            <Link href="/truyen-thong"><span>Đọc tiếp</span><strong>Truyền thống Cà Mau</strong>Đọc chuyên đề →</Link>
+            <Link href="/bo-suu-tap"><span>Bộ sưu tập</span><strong>Di tích Cà Mau</strong>Xem bộ sưu tập →</Link>
+          </div>
+        </nav>
+      </div>
     </Story>
-    <Link className="readNext" href="/truyen-thong"><span>Đọc tiếp</span>Truyền thống Cà Mau <Icon name="next"/></Link>
   </article>;
 }
 
@@ -66,19 +90,4 @@ function splitSources(value: string) {
     } catch { return null; }
   }
   return { text, links };
-}
-
-function Education({ value, slug, sources }: { value: string; slug: string; sources: ReturnType<typeof splitSources> }) {
-  return <>
-    <section className="value"><h2>Giá trị giáo dục</h2><p>{sources?.text ?? value}</p></section>
-    {sources && <footer id={slug + "-sources"}>
-      <section aria-label="Nguồn tư liệu">
-        <strong>Nguồn tư liệu</strong>
-        {sources.links.map(({ href, hostname }, index) =>
-          <a id={slug + "-ref-" + (index+1)} key={index + href} href={href} target="_blank" rel="noopener noreferrer">
-            {index + 1}. {hostname}<span className="sr-only"> (mở trong thẻ mới)</span>
-          </a>)}
-      </section>
-    </footer>}
-  </>;
 }
