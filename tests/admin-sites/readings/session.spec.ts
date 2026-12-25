@@ -40,7 +40,7 @@ test("isolated map, both learning anchors and all seven editorial layouts", asyn
     await page.goto("/");
     await expect(page.locator(".atlas")).toHaveAttribute("data-state", "ready", { timeout: 30000 });
     await expect(page.locator(".place")).toHaveCount(64);
-    await page.getByRole("searchbox").fill("phuong tan thanh");
+    await page.getByRole("combobox", { name: "Tìm xã, phường" }).fill("phuong tan thanh");
     await page.locator(".place").click();
     await expect(page.locator(".unitReadings a")).toHaveCount(2);
     await page.locator("a[href='/truyen-thong#trung-doan-896']").first().click();
