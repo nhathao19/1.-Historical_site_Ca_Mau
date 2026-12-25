@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/modules/learning/theme-toggle";
 import { Traditions } from "./traditions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,10 +15,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return <div className="office">
     <a className="jump" href="#workspace">Đến nội dung</a>
     <aside className="officeRail">
-      <div className="identity">
+      <header className="identity">
         <MuseumMark/>
         <div>Biên tập Bảo tàng<small>Quản trị nội bộ</small></div>
-      </div>
+        <div className="officeTheme"><ThemeToggle/></div>
+      </header>
       <nav aria-label="Điều hướng quản trị" className="officeNav">
         <a className="overviewJump" href="#overview"><OfficeIcon name="overview"/>Tổng quan</a>
         {traditions ? <Link href="/admin"><OfficeIcon name="sites"/>Quản lý di tích</Link> :
