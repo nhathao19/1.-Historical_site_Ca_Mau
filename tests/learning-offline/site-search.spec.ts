@@ -177,7 +177,10 @@ test("empty search result shows distinct no-match state", async ({ page }) => {
   await page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" }).fill("khong co");
   await page.getByRole("button", { name: "Tìm di tích" }).click();
 
-  await expect(page.getByText(/Không tìm thấy di tích phù hợp/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Không tìm thấy di tích phù hợp" })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Không tìm thấy di tích phù hợp với “khong co”." }),
+  ).toBeVisible();
   await expect(page.getByRole("list", { name: "Kết quả tìm kiếm di tích" })).toHaveCount(0);
 });
 
@@ -395,9 +398,11 @@ test("search keyboard navigation: Escape closes, ArrowDown + Enter opens site de
   await expect(listbox).toHaveCount(0);
   await expect(input).toHaveValue("Di tích");
 
-  // Trigger focus/input again to reopen suggestions
+  // ArrowDown after Escape reopens suggestions and highlights first option, next ArrowDown selects second
   await input.press("ArrowDown");
   await expect(listbox).toBeVisible();
+  const firstOption = page.getByRole("option", { name: /Di tích Giả 01/ });
+  await expect(firstOption).toHaveAttribute("aria-selected", "true");
   await input.press("ArrowDown");
   const secondOption = page.getByRole("option", { name: /Di tích Giả 02/ });
   await expect(secondOption).toHaveAttribute("aria-selected", "true");

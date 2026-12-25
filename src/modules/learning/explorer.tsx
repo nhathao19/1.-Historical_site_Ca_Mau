@@ -29,6 +29,7 @@ export function Explorer() {
   const [query, setQuery] = useState("");
   const [isComposing, setIsComposing] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [suggestionsArmed, setSuggestionsArmed] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const search = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -91,7 +92,7 @@ export function Explorer() {
   const validSiteQuery = isValidSuggestionQuery(query);
   const siteSuggestions = useSiteSuggestions({
     query,
-    enabled: Boolean(data) && !current && suggestionsOpen,
+    enabled: Boolean(data) && !current && suggestionsArmed,
     isComposing,
   });
 
@@ -160,13 +161,14 @@ export function Explorer() {
     quickPills.push(current);
   }
 
-  function closeSuggestions() {
+  function closeSuggestions(disarm = false) {
     setSuggestionsOpen(false);
     setActiveSuggestionIndex(-1);
+    if (disarm) setSuggestionsArmed(false);
   }
 
   function handleSelectSuggestion(option: SuggestionOption) {
-    closeSuggestions();
+    closeSuggestions(true);
     if (option.kind === "commune") {
       choose(option.commune);
       return;
@@ -181,7 +183,7 @@ export function Explorer() {
       handleSelectSuggestion(activeOption);
       return;
     }
-    closeSuggestions();
+    closeSuggestions(true);
     if (validSiteQuery) {
       router.push("/tim-kiem?q=" + encodeURIComponent(trimmedQuery));
     }
@@ -192,21 +194,29 @@ export function Explorer() {
     if (event.key === "ArrowDown") {
       if (!suggestionOptions.length) return;
       event.preventDefault();
-      setSuggestionsOpen(true);
+      if (!suggestionsOpen) {
+        setSuggestionsOpen(true);
+        setActiveSuggestionIndex(0);
+        return;
+      }
       setActiveSuggestionIndex(prev => (prev + 1) % suggestionOptions.length);
       return;
     }
     if (event.key === "ArrowUp") {
       if (!suggestionOptions.length) return;
       event.preventDefault();
-      setSuggestionsOpen(true);
+      if (!suggestionsOpen) {
+        setSuggestionsOpen(true);
+        setActiveSuggestionIndex(suggestionOptions.length - 1);
+        return;
+      }
       setActiveSuggestionIndex(prev => (prev <= 0 ? suggestionOptions.length - 1 : prev - 1));
       return;
     }
     if (event.key === "Escape") {
       if (suggestionsOpen || activeSuggestionIndex >= 0) {
         event.preventDefault();
-        closeSuggestions();
+        closeSuggestions(false);
       }
       return;
     }
@@ -314,7 +324,7 @@ export function Explorer() {
               onSubmit={handleSearchSubmit}
               onBlur={e => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  closeSuggestions();
+                  closeSuggestions(true);
                 }
               }}
               className="flex flex-col gap-gutter-xs"
@@ -343,20 +353,28 @@ export function Explorer() {
                     aria-label="Tìm xã, phường"
                     placeholder="Tìm xã, phường hoặc di tích…"
                     onFocus={() => {
-                      if (trimmedQuery.length > 0) setSuggestionsOpen(true);
+                      if (trimmedQuery.length > 0) {
+                        setSuggestionsArmed(true);
+                        setSuggestionsOpen(true);
+                      }
                     }}
                     onCompositionStart={() => setIsComposing(true)}
                     onCompositionEnd={e => {
                       setIsComposing(false);
-                      setQuery(e.currentTarget.value);
+                      const next = e.currentTarget.value;
+                      const hasText = next.trim().length > 0;
+                      setQuery(next);
                       setActiveSuggestionIndex(-1);
-                      setSuggestionsOpen(e.currentTarget.value.trim().length > 0);
+                      setSuggestionsArmed(hasText);
+                      setSuggestionsOpen(hasText);
                     }}
                     onChange={e => {
                       const next = e.target.value;
+                      const hasText = next.trim().length > 0;
                       setQuery(next);
                       setActiveSuggestionIndex(-1);
-                      setSuggestionsOpen(next.trim().length > 0);
+                      setSuggestionsArmed(hasText);
+                      setSuggestionsOpen(hasText);
                     }}
                     onKeyDown={handleSearchKeyDown}
                     className="w-full pl-10 pr-gutter-md py-gutter-sm bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant border border-outline-variant rounded font-body text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2"

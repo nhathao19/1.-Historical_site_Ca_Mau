@@ -343,12 +343,3 @@ function isStationary(transform: string) {
     && Math.abs(tx) < 0.5
     && Math.abs(ty) < 0.5;
 }
-
-async function expectDecorativeHero(page: Page, kind: "coast" | "pattern", width: number) {
-  const intro = page.locator("main .intro");
-  await expect(intro.locator("img")).toHaveCount(0);
-  const graphic = kind === "coast" ? intro.locator("svg.coast") : intro.locator(".heroPattern");
-  const hiddenBelow = kind === "coast" ? 620 : 800;
-  if (width <= hiddenBelow) await expect(graphic).toBeHidden();
-  else await expect(graphic).toBeVisible();
-}

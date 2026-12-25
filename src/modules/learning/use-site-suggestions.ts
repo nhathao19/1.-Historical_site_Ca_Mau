@@ -66,26 +66,23 @@ export function useSiteSuggestions({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seqRef = useRef(0);
 
+  const trimmed = query.trim();
+  const canSearch = enabled && !isComposing && isValidSuggestionQuery(query);
+  const activeKey = canSearch ? fold(trimmed) : "";
+
   useEffect(() => {
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
 
-    const trimmed = query.trim();
-    const canSearch = enabled && !isComposing && isValidSuggestionQuery(query);
-
-    if (!canSearch) {
+    if (!canSearch || !activeKey) {
       controllerRef.current?.abort();
       controllerRef.current = null;
       seqRef.current += 1;
-      setState(prev =>
-        prev.items.length === 0 && !prev.loading && !prev.error && !prev.queryKey ? prev : EMPTY_STATE,
-      );
       return;
     }
 
-    const normalizedKey = fold(trimmed);
     const seq = ++seqRef.current;
 
     timerRef.current = setTimeout(() => {
@@ -98,7 +95,7 @@ export function useSiteSuggestions({
         items: [],
         loading: true,
         error: "",
-        queryKey: normalizedKey,
+        queryKey: activeKey,
       });
 
       const params = new URLSearchParams({ q: trimmed });
@@ -119,7 +116,7 @@ export function useSiteSuggestions({
             items: payload.items.slice(0, MAX_SITE_SUGGESTIONS),
             loading: false,
             error: "",
-            queryKey: normalizedKey,
+            queryKey: activeKey,
           });
         })
         .catch(() => {
@@ -129,7 +126,7 @@ export function useSiteSuggestions({
             items: [],
             loading: false,
             error: "Chưa tải được gợi ý trực tiếp. Bạn vẫn có thể nhấn Enter để tìm kiếm.",
-            queryKey: normalizedKey,
+            queryKey: activeKey,
           });
         });
     }, debounceMs);
@@ -142,7 +139,11 @@ export function useSiteSuggestions({
       controllerRef.current?.abort();
       controllerRef.current = null;
     };
-  }, [query, enabled, isComposing, debounceMs]);
+  }, [trimmed, activeKey, canSearch, debounceMs]);
+
+  if (!canSearch || !activeKey || state.queryKey !== activeKey) {
+    return EMPTY_STATE;
+  }
 
   return state;
 }

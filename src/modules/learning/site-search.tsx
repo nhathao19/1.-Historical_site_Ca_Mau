@@ -65,6 +65,7 @@ export function SiteSearch() {
   // Live suggestions state
   const [isComposing, setIsComposing] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [suggestionsArmed, setSuggestionsArmed] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
 
   // One-time enrichment from public /api/heritage-collections
@@ -80,7 +81,7 @@ export function SiteSearch() {
   const validSuggestionQuery = isValidSuggestionQuery(input);
   const liveSuggestions = useSiteSuggestions({
     query: input,
-    enabled: suggestionsOpen,
+    enabled: suggestionsArmed,
     isComposing,
   });
 
@@ -108,8 +109,6 @@ export function SiteSearch() {
     if (enrichmentStartedRef.current) return;
     enrichmentStartedRef.current = true;
     const controller = new AbortController();
-
-    setEnrichment(prev => ({ ...prev, phase: "loading" }));
 
     withRequestDeadline(controller.signal, EXPLORER_TIMEOUT_MS, async signal => {
       const res = await fetch("/api/heritage-collections", { signal, cache: "no-store" });
@@ -162,6 +161,7 @@ export function SiteSearch() {
 
     return () => {
       controller.abort();
+      enrichmentStartedRef.current = false;
     };
   }, []);
 
@@ -268,13 +268,14 @@ export function SiteSearch() {
     window.history.replaceState(null, "", url);
   }
 
-  function closeSuggestions() {
+  function closeSuggestions(disarm = false) {
     setSuggestionsOpen(false);
     setActiveSuggestionIndex(-1);
+    if (disarm) setSuggestionsArmed(false);
   }
 
   function handleSelectSuggestion(option: SuggestionOption) {
-    closeSuggestions();
+    closeSuggestions(true);
     if (option.kind === "site") {
       router.push(safeSiteHref(option.site.slug));
     }
@@ -287,7 +288,7 @@ export function SiteSearch() {
       handleSelectSuggestion(activeOption);
       return;
     }
-    closeSuggestions();
+    closeSuggestions(true);
     updateUrl(input);
     runSearch(input);
   }
@@ -297,21 +298,29 @@ export function SiteSearch() {
     if (event.key === "ArrowDown") {
       if (!suggestionOptions.length) return;
       event.preventDefault();
-      setSuggestionsOpen(true);
+      if (!suggestionsOpen) {
+        setSuggestionsOpen(true);
+        setActiveSuggestionIndex(0);
+        return;
+      }
       setActiveSuggestionIndex(prev => (prev + 1) % suggestionOptions.length);
       return;
     }
     if (event.key === "ArrowUp") {
       if (!suggestionOptions.length) return;
       event.preventDefault();
-      setSuggestionsOpen(true);
+      if (!suggestionsOpen) {
+        setSuggestionsOpen(true);
+        setActiveSuggestionIndex(suggestionOptions.length - 1);
+        return;
+      }
       setActiveSuggestionIndex(prev => (prev <= 0 ? suggestionOptions.length - 1 : prev - 1));
       return;
     }
     if (event.key === "Escape") {
       if (suggestionsOpen || activeSuggestionIndex >= 0) {
         event.preventDefault();
-        closeSuggestions();
+        closeSuggestions(false);
       }
       return;
     }
@@ -322,7 +331,7 @@ export function SiteSearch() {
   }
 
   function handleQuickSuggestion(value: string) {
-    closeSuggestions();
+    closeSuggestions(true);
     setInput(value);
     updateUrl(value);
     runSearch(value);
@@ -345,7 +354,7 @@ export function SiteSearch() {
   }
 
   function handleResetAll() {
-    closeSuggestions();
+    closeSuggestions(true);
     setInput("");
     setSubmittedQuery("");
     setSelectedLocation("all");
@@ -454,7 +463,7 @@ export function SiteSearch() {
           onSubmit={handleSubmit}
           onBlur={e => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              closeSuggestions();
+              closeSuggestions(true);
             }
           }}
           role="search"
@@ -481,21 +490,28 @@ export function SiteSearch() {
                 aria-controls={showDropdown ? listboxId : undefined}
                 aria-activedescendant={activeOption?.id}
                 onFocus={() => {
-                  if (isValidSuggestionQuery(input)) setSuggestionsOpen(true);
+                  if (isValidSuggestionQuery(input)) {
+                    setSuggestionsArmed(true);
+                    setSuggestionsOpen(true);
+                  }
                 }}
                 onCompositionStart={() => setIsComposing(true)}
                 onCompositionEnd={e => {
                   setIsComposing(false);
                   const next = e.currentTarget.value;
+                  const valid = isValidSuggestionQuery(next);
                   setInput(next);
                   setActiveSuggestionIndex(-1);
-                  setSuggestionsOpen(isValidSuggestionQuery(next));
+                  setSuggestionsArmed(valid);
+                  setSuggestionsOpen(valid);
                 }}
                 onChange={e => {
                   const next = e.target.value;
+                  const valid = isValidSuggestionQuery(next);
                   setInput(next);
                   setActiveSuggestionIndex(-1);
-                  setSuggestionsOpen(isValidSuggestionQuery(next));
+                  setSuggestionsArmed(valid);
+                  setSuggestionsOpen(valid);
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Ví dụ: Đất Mũi, U Minh, Năm Căn…"

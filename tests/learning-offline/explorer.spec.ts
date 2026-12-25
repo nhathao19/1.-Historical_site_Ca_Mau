@@ -136,6 +136,9 @@ test("whitespace filter and keyboard focus transitions on select and back", asyn
       },
     }),
   );
+  await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
 
   await page.goto("/");
   await expect(page.locator(".place")).toHaveCount(64);
@@ -187,6 +190,9 @@ test("refresh updates count and resets site list without duplicates while keepin
       },
     });
   });
+  await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
 
   await page.goto("/");
   const searchbox = page.getByRole("combobox", { name: "Tìm xã, phường" });
