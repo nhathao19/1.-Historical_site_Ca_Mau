@@ -20,7 +20,7 @@
   background: #fff;
   border: 1px solid #c9c6c0;
   border-radius: 8px;
-  box-shadow: 0 14px 40px #12365b0d;
+  box-shadow: 0 2px 8px #12365b0d;
 }
 .brand {
   position: relative;
@@ -37,37 +37,28 @@
   color: #fff;
   font: 24px/1.3 var(--serif);
 }
-.brand::before, .brand::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
+.brand svg { flex-shrink: 0; width: 56px; height: 56px; }
+.kicker {
+  display: block;
+  margin-bottom: 8px;
+  color: #c32635;
+  text-transform: uppercase;
+  font: 600 12px/16px "Be Vietnam Pro", system-ui, sans-serif;
+  letter-spacing: .06em;
 }
-.brand::before {
-  inset: 0;
-  background: repeating-radial-gradient(circle at 108% 110%, transparent 0 17px, #ffffff12 18px 19px);
-}
-.brand::after {
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 6px;
-  background: linear-gradient(90deg, var(--gold) 75%, #c32635 75%);
-}
-.brand svg { color: var(--gold); flex-shrink: 0; width: 64px; height: 64px; }
 .brand b { display: block; font-size: clamp(38px, 5vw, 64px); letter-spacing: -.035em; }
 .credentials { min-width: 0; padding: clamp(32px, 5vw, 60px); }
-.panel h1 { font: 700 clamp(32px, 3.5vw, 44px)/1.2 var(--serif); letter-spacing: -.025em; }
-.panel p { font-size: 15px; color: #4a4a43; margin: 8px 0 26px; }
+.panel h1 { font: 700 clamp(28px, 3.5vw, 36px)/1.22 var(--serif); letter-spacing: -.025em; }
+.panel p { font-size: 15px; color: #43474e; margin: 8px 0 26px; }
 .panel label { display: block; margin: 20px 0 6px; font-size: 15px; font-weight: 600; }
 .panel input {
   min-width: 0;
   width: 100%;
   height: 50px;
-  border: 1px solid #969c9e;
-  border-radius: 6px;
+  border: 1px solid #c9c6c0;
+  border-radius: 4px;
   padding: 0 14px;
-  background: #fff;
+  background: #faf7f0;
   color: #1c1c18;
 }
 .panel input:focus { border-color: var(--blue); }
@@ -92,7 +83,7 @@
   gap: 12px;
   width: 100%;
   margin-top: 26px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--blue);
   color: white;
   min-height: 50px;
@@ -104,7 +95,7 @@
   margin: 16px 0 0;
   padding: 12px;
   border-left: 4px solid #c32635;
-  color: #891b26;
+  color: #ba1a1a;
   background: #fff1f2;
   font-size: 14px;
 }
@@ -118,7 +109,6 @@
   .credentials { padding: 26px clamp(18px, 5vw, 32px) 18px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .submit { transition: background-color 200ms ease; }
   .submit span { transition: transform 200ms ease; }
   .submit:hover:enabled span { transform: translateX(4px); }
 }

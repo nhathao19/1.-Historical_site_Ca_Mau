@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } fro
 import { arrange } from "@/modules/sites/article";
 import { originals, type Edition } from "@/modules/traditions/content";
 import { api, problem, sessionEnded, type Media } from "./client";
+import { Overview } from "./museum";
 import { ArticleEditor } from "./article-editor";
 import { HistoricalProfilesEditor } from "./historical-profiles-editor";
 import {
@@ -131,26 +132,40 @@ export function Traditions() {
   }
   const status = <>{error && <p role="alert">{error}</p>}{notice && <p role="status" className="success">{notice}</p>}</>;
   if (!draft) return <>
-    <div className="titleRow"><div><h2>Chuyên đề truyền thống</h2><p>Bài đọc độc lập · Công khai ngay khi lưu</p></div>
+    <header className="titleRow">
+      <div>
+        <span className="kicker">Không gian biên tập</span>
+        <h1>Chuyên đề truyền thống</h1>
+        <p>Bài đọc độc lập · Công khai ngay khi lưu</p>
+      </div>
       <button disabled={locked || !rows} className="primary" onClick={() => start()}>＋ Tạo chuyên đề</button>
-    </div>
+    </header>
+    {rows && <Overview cards={[
+      ["Chuyên đề", rows.length, "Đã lưu trong hệ thống"],
+      ["Đang công khai", rows.filter(row => !row.deletedAt).length, "Trong các bài đã lưu"],
+      ["Đã ẩn", rows.filter(row => row.deletedAt).length, "Không hiển thị công khai"],
+    ]}/>}
     {status}
     {error && <button disabled={locked} onClick={() => { if (locked || isLogoutPending()) return; reset(); refresh(n => n + 1); }}>Tải lại</button>}
     {!rows && !error && <p>Đang tải chuyên đề…</p>}
-    {rows && <div className="sheet editForm">
-      {rows.length === 0 && <p>Chưa có bài trong cơ sở dữ liệu. Trang công khai đang dùng hai bản đọc gốc.</p>}
-      {originals.filter(o => !rows.some(r => r.slug === o.slug)).map(o =>
-        <div className="bar" key={o.slug}><strong>{o.title}</strong>
-          <button disabled={locked} onClick={() => start(o)}>Biên tập bản gốc</button></div>)}
-      {rows.map(row => <div className="bar" key={row.id}>
-        <div><h3>{row.title}</h3>{row.deletedAt ? <span className="badge muted">Đã ẩn</span> :
-          <a target="_blank" rel="noopener" href={"/truyen-thong#" + row.slug}>Xem bài ↗</a>}</div>
-        <div className="buttons">
-          {!row.deletedAt && <button disabled={locked} onClick={() => open(row)}>Biên tập</button>}
-          <button className="danger" disabled={locked} onClick={() => remove(row)}>{row.deletedAt ? "Kiểm tra xóa tệp" : "Xóa chuyên đề"}</button>
-        </div>
-      </div>)}
-    </div>}
+    {rows && <section className="library">
+      <h2>Danh mục bài viết</h2>
+      <div className="sheet">
+        <div className="bar columnTitles" aria-hidden="true"><span>Tên bài viết</span><span>Thao tác</span></div>
+        {rows.length === 0 && <p>Chưa có bài trong cơ sở dữ liệu. Trang công khai đang dùng hai bản đọc gốc.</p>}
+        {originals.filter(o => !rows.some(r => r.slug === o.slug)).map(o =>
+          <div className="bar" key={o.slug}><strong>{o.title}</strong>
+            <button disabled={locked} onClick={() => start(o)}>Biên tập bản gốc</button></div>)}
+        {rows.map(row => <div className="bar" key={row.id}>
+          <div><h3>{row.title}</h3>{row.deletedAt ? <span className="badge muted">Đã ẩn</span> :
+            <a target="_blank" rel="noopener" href={"/truyen-thong#" + row.slug}>Xem bài ↗</a>}</div>
+          <div className="buttons">
+            {!row.deletedAt && <button disabled={locked} onClick={() => open(row)}>Biên tập</button>}
+            <button className="danger" disabled={locked} onClick={() => remove(row)}>{row.deletedAt ? "Kiểm tra xóa tệp" : "Xóa chuyên đề"}</button>
+          </div>
+        </div>)}
+      </div>
+    </section>}
   </>;
 
   const { title, slug, lead, sources, milestones, media, id } = draft;
@@ -158,17 +173,24 @@ export function Traditions() {
     change({ milestones: points.map((p, sortOrder) => ({ ...p, sortOrder })) });
   }
   return <>
-    <div className="titleRow">
+    <header className="titleRow">
+      <div><span className="kicker">Không gian biên tập</span>
+        <h1>{id ? "Biên tập chuyên đề" : "Chuyên đề mới"}</h1>
+      </div>
       <button disabled={locked} onClick={back}>← Danh sách chuyên đề</button>
-      {id && <a href={"/truyen-thong#" + slug} target="_blank" rel="noopener">Xem bài công khai ↗</a>}
-    </div>
+    </header>
+    {id && <div className="bar editorLinks">
+      <a href={"/truyen-thong#" + slug} target="_blank" rel="noopener">Xem bài công khai ↗</a>
+    </div>}
     <div className="editorGrid traditionDesk">
       <form className="sheet editForm" onSubmit={save}>
         <fieldset disabled={locked}>
-          <legend>{id ? "Biên tập chuyên đề" : "Chuyên đề mới"}</legend>
-          <label>Tiêu đề *<input required value={title} maxLength={240} onChange={e => change({ title: e.target.value })}/></label>
-          <label>Đường dẫn *<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={240} disabled={!!id}
-            placeholder="ten-chuyen-de" value={slug} onChange={e => change({ slug: e.target.value })}/></label>
+          <legend>1. Thông tin chuyên đề</legend>
+          <div className="pair">
+            <label>Tiêu đề *<input required value={title} maxLength={240} onChange={e => change({ title: e.target.value })}/></label>
+            <label>Đường dẫn *<input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={240} disabled={!!id}
+              placeholder="ten-chuyen-de" value={slug} onChange={e => change({ slug: e.target.value })}/></label>
+          </div>
           <label>Đoạn dẫn *<textarea required rows={4} value={lead} onChange={e => change({ lead: e.target.value })}/></label>
           <label>Nguồn HTTPS * · mỗi dòng một liên kết<textarea rows={4} required value={sources.join("\n")}
             onChange={e => change({ sources: e.target.value.split("\n") })}/></label>
@@ -179,7 +201,7 @@ export function Traditions() {
               dateLabel: p.dateLabel ?? "", description: p.description ?? "" }))}/>
         </fieldset>
         <fieldset disabled={locked}>
-          <legend>Dấu mốc lịch sử</legend>
+          <legend className="timelineTitle">3. Dấu mốc lịch sử</legend>
           {milestones.map((point, i) => {
             function edit(fields: Partial<typeof point>) {
               change({ milestones: milestones.map(p => p.id === point.id ? { ...p, ...fields } : p) });
@@ -217,7 +239,7 @@ export function Traditions() {
         <div className="saveRow"><span>Công khai ngay khi lưu</span>
           <button className="primary" disabled={locked || fileDirty} type="submit">Lưu chuyên đề</button></div>
       </form>
-      <aside className="sheet mediaPanel"><h3>Ảnh và video</h3>
+      <aside id="media" className="sheet mediaPanel" tabIndex={-1}><h2>Ảnh và video</h2>
         {id ? <MediaPanel key={id} tradition site={{ id, media, deletedAt: null }} busy={locked} lock={lock}
           onDraft={markFile} onRefresh={media => setDraft(old => old && { ...old, media, article: layout(old, media) })}/> :
           <p className="hint">Lưu bài trước khi tải ảnh và video.</p>}

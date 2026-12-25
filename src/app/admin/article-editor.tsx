@@ -45,7 +45,10 @@ export function ArticleEditor({ article, media, points, update, tradition }: Pro
     })}
     <button type="button" onClick={() => update({ ...article,
       sections: [...sections, { id: crypto.randomUUID(), heading: "", body: "" }] })}>＋ Thêm phần</button>
-    <h3 className="layoutTitle">Bố trí tư liệu</h3>
+    <div className="layoutTitle">
+      <h3>2. Bố trí tư liệu và chú thích</h3>
+      <a href="#media">Quản lý ảnh và video ↓</a>
+    </div>
     <p className="hint">Lưu mốc mới trước khi gắn ảnh. Chỉ tệp sẵn sàng hiện ở đây. Trong cùng vị trí, tệp phía trên hiện trước. Chọn cuối bài để gỡ liên kết.</p>
     {placements.map((p, i) => {
       const file = media.find(m => m.id === p.mediaId)!;
@@ -53,22 +56,27 @@ export function ArticleEditor({ article, media, points, update, tradition }: Pro
       function edit(patch: Partial<Placement>) {
         update({ ...article, placements: placements.map(item => item === p ? { ...item, ...patch } : item) });
       }
-      return <div key={file.id} className="point placement">
-        <div className="bar">
+      return <div key={file.id} className="placement">
+        <div className="preview">
           {file.type === "IMAGE" && src && <Photo url={src} alt={file.altText || "Ảnh " + (i + 1)}/>}
           {file.type === "VIDEO" && src && <video controls preload="metadata" src={src}/>}
-          <strong>{file.altText || (file.type === "IMAGE" ? "Ảnh " : "Video ") + (i + 1)}</strong>
-          {controls("placements", i)}
+          {!src && <span>Chưa có đường dẫn xem trước.</span>}
         </div>
-        <label>Vị trí<select value={p.target} onChange={e => edit({ target: e.target.value })}>
-          <option value="gallery">Cuối bài</option>
-          {file.type === "IMAGE" && <option value="hero" disabled={placements.some(x => x !== p && x.target === "hero")}>Ảnh đầu bài</option>}
-          {sections.map((s, n) => <option key={s.id} value={"section:" + s.id}>Sau phần {n + 1} · {s.heading}</option>)}
-          {points.map(m => m.id && <option key={m.id} value={"milestone:" + m.id}>Sau mốc · {m.title}</option>)}
-        </select></label>
-        <label>Chú thích<input maxLength={1000} value={p.caption} onChange={e => edit({ caption: e.target.value })}/></label>
-        <label>Tác giả / đơn vị cung cấp<input maxLength={500} value={p.credit} onChange={e => edit({ credit: e.target.value })}/></label>
-        <label>Đường dẫn nguồn (HTTPS)<input type="url" maxLength={2048} value={p.source} onChange={e => edit({ source: e.target.value })}/></label>
+        <div className="placementFields">
+          <div className="bar">
+            <strong>{file.altText || (file.type === "IMAGE" ? "Ảnh " : "Video ") + (i + 1)}</strong>
+            {controls("placements", i)}
+          </div>
+          <label>Vị trí<select value={p.target} onChange={e => edit({ target: e.target.value })}>
+            <option value="gallery">Cuối bài</option>
+            {file.type === "IMAGE" && <option value="hero" disabled={placements.some(x => x !== p && x.target === "hero")}>Ảnh đầu bài</option>}
+            {sections.map((s, n) => <option key={s.id} value={"section:" + s.id}>Sau phần {n + 1} · {s.heading}</option>)}
+            {points.map(m => m.id && <option key={m.id} value={"milestone:" + m.id}>Sau mốc · {m.title}</option>)}
+          </select></label>
+          <label>Chú thích<input maxLength={1000} value={p.caption} onChange={e => edit({ caption: e.target.value })}/></label>
+          <label>Tác giả / đơn vị cung cấp<input maxLength={500} value={p.credit} onChange={e => edit({ credit: e.target.value })}/></label>
+          <label>Đường dẫn nguồn (HTTPS)<input type="url" maxLength={2048} value={p.source} onChange={e => edit({ source: e.target.value })}/></label>
+        </div>
       </div>;
     })}
   </>;
