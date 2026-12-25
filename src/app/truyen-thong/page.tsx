@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Shell, Icon } from "@/modules/learning/shell";
 import { Story } from "@/modules/learning/story";
 import { originals } from "@/modules/traditions/content";
-import { readings } from "@/modules/traditions/service";
+import { publicReadings } from "@/modules/traditions/service";
 import { createClient } from "@/server/persistence/prisma";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,14 @@ const sourceNames = new Map(originals.flatMap(o => o.sources).map((url,i) => [ur
 
 export default async function Tradition() {
   const url = process.env.DATABASE_URL;
-  const db = url ? shared.communeDb ??= createClient(url) : undefined;
-  const all = await readings(db).catch(() => readings());
+  const all = await publicReadings(url, value => shared.communeDb ??= createClient(value));
+  if (!all) return <Shell tradition>
+    <div className="notice panel" role="alert">
+      <h1>Chưa thể tải chuyên đề</h1>
+      <p>Vui lòng thử lại sau ít phút.</p>
+      <Link className="textBtn" href="/">Về trang chủ</Link>
+    </div>
+  </Shell>;
   const live = all.filter(a => !a.removed);
   return <Shell tradition>
     <nav className="editionIndex" aria-label="Mục lục chuyên đề">
@@ -39,8 +45,8 @@ export default async function Tradition() {
           {a.slug === "trung-doan-896" && <Link className="readNext" href="/di-tich/tuong-bia-tri-an-tieu-doan-u-minh-2">
             <span>Tìm hiểu thêm</span>Tượng bia tri ân Tiểu đoàn U Minh 2 <Icon name="next"/>
           </Link>}
-          <footer><div><strong>Nguồn tư liệu</strong>
-            {a.sources.map((source,n) => <a key={source} href={source} target="_blank" rel="noopener noreferrer">
+          <footer id={a.slug + "-sources"}><div><strong>Nguồn tư liệu</strong>
+            {a.sources.map((source,n) => <a id={a.slug + "-ref-" + (n+1)} key={source} href={source} target="_blank" rel="noopener noreferrer">
               {n+1}. {sourceNames.get(source) ?? new URL(source).hostname} ↗
             </a>)}
           </div></footer>

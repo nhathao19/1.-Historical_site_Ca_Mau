@@ -254,3 +254,16 @@
   .tradition .opener:has(.coast) { padding-bottom: min(26vw,135px); }
   .story .folio { font-size: 11px; }
 }
+@media (min-width: 850px) {
+  .story > .heroPhoto { margin-bottom: 30px; }
+  .story > .heroPhoto img { max-height: clamp(410px, 65vh, 700px); object-fit: contain; background: #eef3f8; }
+}
+.story .storyIndex { max-width: 746px; margin: 30px auto; border-block: 1px solid #bdcfe1; font-size: 16px; }
+.storyIndex summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.storyIndex summary span { float: right; color: #485e78; font-weight: 400; }
+.storyIndex nav { display: grid; padding-bottom: 12px; }
+.storyIndex a { padding-block: 6px; color: var(--primary); }
+.storyIndex a:hover, .story .citations a { text-decoration: underline; text-underline-offset: 3px; }
+.story .citations { font: 600 .78em/1.5 "Segoe UI",sans-serif; color: var(--primary); white-space: nowrap; }
+.story :is(section,footer,footer a)[id] { scroll-margin-top: 20px; }
+.story footer a:target { background: #fff0b8; outline: 4px solid #fff0b8; }

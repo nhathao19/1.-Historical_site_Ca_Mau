@@ -31,14 +31,15 @@ export function SiteReader({ slug }: { slug: string }) {
     </>}
   </section>;
 
+  const sources = site.educationalValue ? splitSources(site.educationalValue) : null;
   return <article className="article story">
     <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
-    <Story heading={<div>
+    <Story slug={slug} sources={sources?.links.map(l => l.href)} heading={<div>
       <div className="folio">Hồ sơ di tích</div>
       <h1>{site.name}</h1>
       {site.address && <p className="address"><Icon name="pin"/>{site.address}</p>}
     </div>} title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
-      {site.educationalValue && <Education value={site.educationalValue}/>}
+      {site.educationalValue && <Education slug={slug} sources={sources} value={site.educationalValue}/>}
     </Story>
     <Link className="readNext" href="/truyen-thong"><span>Đọc tiếp</span>Truyền thống Cà Mau <Icon name="next"/></Link>
   </article>;
@@ -63,15 +64,14 @@ function splitSources(value: string) {
   return { text, links };
 }
 
-function Education({ value }: { value: string }) {
-  const sources = splitSources(value);
+function Education({ value, slug, sources }: { value: string; slug: string; sources: ReturnType<typeof splitSources> }) {
   return <>
     <section className="value"><h2>Giá trị giáo dục</h2><p>{sources?.text ?? value}</p></section>
-    {sources && <footer>
+    {sources && <footer id={slug + "-sources"}>
       <section aria-label="Nguồn tư liệu">
         <strong>Nguồn tư liệu</strong>
         {sources.links.map(({ href, hostname }, index) =>
-          <a key={index + href} href={href} target="_blank" rel="noopener noreferrer">
+          <a id={slug + "-ref-" + (index+1)} key={index + href} href={href} target="_blank" rel="noopener noreferrer">
             {index + 1}. {hostname}<span className="sr-only"> (mở trong thẻ mới)</span>
           </a>)}
       </section>

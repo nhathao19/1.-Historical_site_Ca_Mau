@@ -119,47 +119,51 @@ async function insertMilestones(tx: Tx, siteId: string, milestones: Milestones) 
 }
 
 export async function createSite(db: PrismaClient, input: ReturnType<typeof createInput>) {
-  return db.$transaction(async tx => {
-    await activeCommune(tx, input.communeId);
-    const id = randomUUID();
-    // PostgreSQL ON CONFLICT DO NOTHING keeps the transaction usable after a slug race.
-    for (let i = 1; i <= (input.explicit ? 1 : 100); i++) {
-      const slug = slugCandidate(input.base, i);
-      const created = await tx.site.createMany({
-        data: [{ id, slug, name: input.name, communeId: input.communeId, ...input.fields }],
-        skipDuplicates: true,
-      });
-      if (!created.count) continue;
-      if (input.milestones?.some(m => m.id)) invalid("milestones", "Mốc mới chưa có mã.");
-      await insertMilestones(tx, id, input.milestones);
-      if (input.article) await saveArticle(tx, id, input.article);
-      return readDetail(tx, id);
-    }
-    throw new SiteError(409, "SLUG_CONFLICT", "Đường dẫn đã được sử dụng. Vui lòng chọn đường dẫn khác.");
-  });
+  return db.$transaction(tx => createSiteIn(tx, input));
+}
+
+export async function createSiteIn(tx: Tx, input: ReturnType<typeof createInput>) {
+  await activeCommune(tx, input.communeId);
+  const id = randomUUID();
+  // PostgreSQL ON CONFLICT DO NOTHING keeps the transaction usable after a slug race.
+  for (let i = 1; i <= (input.explicit ? 1 : 100); i++) {
+    const slug = slugCandidate(input.base, i);
+    const created = await tx.site.createMany({
+      data: [{ id, slug, name: input.name, communeId: input.communeId, ...input.fields }],
+      skipDuplicates: true,
+    });
+    if (!created.count) continue;
+    if (input.milestones?.some(m => m.id)) invalid("milestones", "Mốc mới chưa có mã.");
+    await insertMilestones(tx, id, input.milestones);
+    if (input.article) await saveArticle(tx, id, input.article);
+    return readDetail(tx, id);
+  }
+  throw new SiteError(409, "SLUG_CONFLICT", "Đường dẫn đã được sử dụng. Vui lòng chọn đường dẫn khác.");
 }
 
 export async function patchSite(db: PrismaClient, id: string, input: ReturnType<typeof patchInput>) {
-  return db.$transaction(async tx => {
-    const site = await lockSite(tx, id);
-    if (site.deletedAt) throw missing();
-    await activeCommune(tx, input.communeId ?? site.communeId);
-    await tx.site.update({
-      where: { id },
-      data: { ...input.fields, name: input.name, communeId: input.communeId, updatedAt: new Date() },
-      select: { id: true },
-    });
-    if (input.milestones !== undefined) {
-      // Retain validated UUIDs across the atomic replacement, including order swaps.
-      const ids = input.milestones.flatMap(m => m.id ? [m.id] : []);
-      if (ids.length && await tx.siteMilestone.count({ where: { siteId: id, id: { in: ids } } }) !== ids.length)
-        invalid("milestones", "Mã mốc trùng hoặc không thuộc di tích.");
-      await tx.siteMilestone.deleteMany({ where: { siteId: id } });
-      await insertMilestones(tx, id, input.milestones);
-    }
-    if (input.article || input.milestones) await saveArticle(tx, id, input.article);
-    return readDetail(tx, id);
-  }, { isolationLevel: "RepeatableRead" });
+  return db.$transaction(tx => patchSiteIn(tx, id, input), { isolationLevel: "RepeatableRead" });
+}
+
+export async function patchSiteIn(tx: Tx, id: string, input: ReturnType<typeof patchInput>) {
+  const site = await lockSite(tx, id);
+  if (site.deletedAt) throw missing();
+  await activeCommune(tx, input.communeId ?? site.communeId);
+  await tx.site.update({
+    where: { id },
+    data: { ...input.fields, name: input.name, communeId: input.communeId, updatedAt: new Date() },
+    select: { id: true },
+  });
+  if (input.milestones !== undefined) {
+    // Retain validated UUIDs across the atomic replacement, including order swaps.
+    const ids = input.milestones.flatMap(m => m.id ? [m.id] : []);
+    if (ids.length && await tx.siteMilestone.count({ where: { siteId: id, id: { in: ids } } }) !== ids.length)
+      invalid("milestones", "Mã mốc trùng hoặc không thuộc di tích.");
+    await tx.siteMilestone.deleteMany({ where: { siteId: id } });
+    await insertMilestones(tx, id, input.milestones);
+  }
+  if (input.article || input.milestones) await saveArticle(tx, id, input.article);
+  return readDetail(tx, id);
 }
 
 export async function deleteSite(db: PrismaClient, id: string, storage?: ObjectRemoval) {

@@ -4,16 +4,24 @@ import { safeMedia, type Site } from "./catalog";
 import { Landscape } from "./shell";
 import { Photo } from "./photo";
 
-function Paragraphs({ text }: { text: string }) {
-  return text.split(/\r?\n\s*\r?\n/).map((p, i) => <p key={i}>{p}</p>);
+function paragraphs(text: string, slug: string, count: number) {
+  return text.split(/\r?\n\s*\r?\n/).map((p, i) => <p key={i}>
+    {p.split(/(\[\d+(?:,\s*\d+)*\])/).map((chunk,j) => {
+      if (j % 2 === 0) return chunk;
+      const ids = chunk.slice(1,-1).split(",").map(Number);
+      if (ids.some(n => n < 1 || n > count)) return chunk;
+      return <span key={j} className="citations">[{ids.map((n,k) =>
+        <span key={k}>{k > 0 && ", "}<a href={"#" + slug + "-ref-" + n} aria-label={"Nguồn " + n}>{n}</a></span>)}]</span>;
+    })}
+  </p>);
 }
 
 type Props = {
-  title: string; lead?: string | null; article?: Article; media: Site["media"];
+  slug: string; sources?: string[]; title: string; lead?: string | null; article?: Article; media: Site["media"];
   milestones?: Site["milestones"]; children?: ReactNode; heading?: ReactNode; tradition?: boolean;
 };
 
-export function Story({ title, lead, article, media, milestones = [], children, heading, tradition }: Props) {
+export function Story({ slug, sources = [], title, lead, article, media, milestones = [], children, heading, tradition }: Props) {
   const layout = arrange(article ?? { sections: [], placements: [] }, media, milestones);
   const files = new Map(media.map(m => [m.id, m]));
   function figures(target: string) {
@@ -40,25 +48,33 @@ export function Story({ title, lead, article, media, milestones = [], children, 
   return <>
     <div className="opener">
       {heading}
-      {lead && <div className="lead"><Paragraphs text={lead}/></div>}
+      {lead && <div className="lead">{paragraphs(lead, slug, sources.length)}</div>}
       {tradition && !layout.placements.some(p => p.target === "hero") && <Landscape/>}
     </div>
     {figures("hero")}
-    {layout.sections.map(section => <section key={section.id} className="proseBlock">
+    {layout.sections.length > 0 && <details className="storyIndex">
+      <summary>Trong bài viết <span>{layout.sections.length} phần</span></summary>
+      <nav aria-label={"Mục lục · " + title}>
+        {layout.sections.map((s,i) => <a key={s.id} href={"#" + slug + "-part-" + s.id}>{s.heading || "Phần " + (i+1)}</a>)}
+        {!!milestones.length && <a href={"#" + slug + "-dates"}>Dấu mốc lịch sử</a>}
+        {!!sources.length && <a href={"#" + slug + "-sources"}>Nguồn tư liệu</a>}
+      </nav>
+    </details>}
+    {layout.sections.map(section => <section id={slug + "-part-" + section.id} key={section.id} className="proseBlock">
       {tradition && section.heading === "16 chữ vàng" ?
         <blockquote><strong>{section.heading}</strong>{section.body.split(/(?<=,) |\n/).map((line,i) =>
           <span key={i}>{line}{" "}</span>)}</blockquote> :
         <>
           {section.heading && <h2 data-part={String(++part).padStart(2,"0")}>{section.heading}</h2>}
-          <Paragraphs text={section.body}/>
+          {paragraphs(section.body, slug, sources.length)}
         </>}
       {figures("section:" + section.id)}
     </section>)}
-    {!!milestones.length && <section className="chronicle">
+    {!!milestones.length && <section id={slug + "-dates"} className="chronicle">
       <h2>Dấu mốc lịch sử</h2>
       <ol>{[...milestones].sort((a, b) => a.sortOrder - b.sortOrder).map(point => <li key={point.id}>
         {point.dateLabel && <b>{point.dateLabel}</b>}<h3>{point.title}</h3>
-        {point.description && <Paragraphs text={point.description}/>}
+        {point.description && paragraphs(point.description, slug, sources.length)}
         {figures("milestone:" + point.id)}
       </li>)}</ol>
     </section>}
