@@ -1,5 +1,6 @@
+import { validateSnapshot } from "../../src/modules/communes/boundary-validation";
 import { expect, test } from "vitest";
-import { mode, plan, prepare, seedPreview, type Snapshot } from "../../scripts/editorial/pack";
+import { mode, plan, planAll, prepare, seedPreview, type Snapshot } from "../../scripts/editorial/pack";
 
 test("four exact slugs, two wards, original IDs and replay without writes", () => {
   const rows = seedPreview();
@@ -39,4 +40,24 @@ test("reject changes to user data and target scope", () => {
   expect(mode(["--dry-run"]).restore).toBe(false);
   for (const args of [["--apply"], ["--apply-restore"], ["--apply-restore", "wrong"], ["ca_mau_a03_dev"]])
     expect(() => mode(args)).toThrow();
+});
+
+test("seven scoped articles, active snapshot only, no duplicate creates or overwrite", () => {
+  const areas = validateSnapshot().map(a => ({ ...a, id: a.sourceCode }));
+  const rows = seedPreview();
+  const { updates, additions } = planAll(rows, areas);
+  expect(updates).toHaveLength(4);
+  expect(updates[1].data.milestones[5].description).toContain("[1]");
+  expect(additions.map(a => a.communeId)).toEqual(["32244", "31864", "31894"]);
+  expect(additions.every(a => !a.skip && a.data.milestones.length === 5)).toBe(true);
+  const created = additions.map(({ slug, name, communeId, data }) => ({
+    ...data, slug, name, deletedAt: null, commune: areas.find(a => a.id === communeId)!,
+    milestones: data.milestones.map((m, i) => ({ ...m, id: String(i) })),
+  }));
+  expect(planAll([...rows, ...created], areas).additions.every(a => a.skip)).toBe(true);
+  const first = created[0];
+  for (const change of [{ deletedAt: new Date() }, { name: "Khác" }, { slug: "khac" },
+    { introduction: "Đã sửa" }, { commune: created[1].commune }])
+    expect(() => planAll([...rows, { ...first, ...change }], areas)).toThrow();
+  expect(() => planAll(rows, areas.map(a => a.id === "32244" ? { ...a, isActive: false } : a))).toThrow();
 });

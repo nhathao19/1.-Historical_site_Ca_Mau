@@ -1,5 +1,5 @@
-type Story = {
-  slug: string; code: "31825" | "32025"; address: string; introduction: string; value: string;
+export type Story = {
+  slug: string; code: "31825" | "32025" | "32244" | "31864" | "31894"; address: string; introduction: string; value: string;
   biography: string; topics: [string, string][]; sources: string[];
   events: [date: string, title: string, description: string, sourceNumber: number, seedIndex?: number][];
 };
@@ -47,7 +47,7 @@ export const stories: Story[] = [
       ["Cuối năm 1944", "Khôi phục chi bộ", "Hồ sơ địa phương ghi nhận chi bộ ở Tân Thành được khôi phục vào cuối năm 1944.", 1],
       ["07/03/2023", "Khởi công nhà tưởng niệm", "Công trình tưởng nhớ tiền nhân và người có công bắt đầu được xây trên nền di tích gốc.", 2],
       ["12/11/2023", "Khánh thành nhà tưởng niệm", "Ngôi nhà ba gian hai chái trở thành nơi tưởng niệm và giới thiệu lịch sử quê hương.", 2, 1],
-      ["14/01/2026", "Xếp hạng di tích cấp tỉnh", "UBND tỉnh Cà Mau ban hành Quyết định 102/QĐ-UBND xếp hạng di tích lịch sử cách mạng Cái Nhúc – Tân Thành.", 3, 2],
+      ["14/01/2026", "Xếp hạng di tích cấp tỉnh", "UBND tỉnh Cà Mau ban hành Quyết định 102/QĐ-UBND xếp hạng di tích lịch sử cách mạng Cái Nhúc – Tân Thành.", 1, 2],
       ["03/02/2026", "Đón nhận bằng xếp hạng", "Địa phương tổ chức lễ công bố quyết định và trao bằng xếp hạng di tích cấp tỉnh.", 3, 3],
     ],
   },
