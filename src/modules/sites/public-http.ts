@@ -1,6 +1,7 @@
 import { createClient } from "../../server/persistence/prisma";
 import { DeliveryUnavailable } from "../media/delivery";
 import { InvalidPage } from "./public-page";
+import { SearchError } from "./public-search";
 
 const headers = { "Cache-Control": "no-store" };
 type Db = ReturnType<typeof createClient>;
@@ -10,13 +11,8 @@ function failure(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status, headers });
 }
 
-export async function publicRead(
-  slug: string, maxLength: number, read: (db: Db) => Promise<unknown>,
-) {
+export async function publicQuery(read: (db: Db) => Promise<unknown>) {
   const missing = () => failure(404, "NOT_FOUND", "Không tìm thấy thông tin yêu cầu.");
-  if (!slug || [...slug].length > maxLength || !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(slug)) {
-    return missing();
-  }
   try {
     const url = process.env.DATABASE_URL;
     if (!url) throw Error("Thiếu cấu hình cơ sở dữ liệu.");
@@ -24,6 +20,9 @@ export async function publicRead(
     const result = await read(db);
     return result === null ? missing() : Response.json(result, { headers });
   } catch (error) {
+    if (error instanceof SearchError) {
+      return failure(error.status, error.code, error.message);
+    }
     if (error instanceof InvalidPage) {
       return failure(400, "VALIDATION_ERROR", "Giới hạn hoặc con trỏ phân trang không hợp lệ.");
     }
@@ -32,4 +31,14 @@ export async function publicRead(
     }
     return failure(500, "INTERNAL_ERROR", "Không thể tải thông tin di tích. Vui lòng thử lại sau.");
   }
+}
+
+export async function publicRead(
+  slug: string, maxLength: number, read: (db: Db) => Promise<unknown>,
+) {
+  const missing = () => failure(404, "NOT_FOUND", "Không tìm thấy thông tin yêu cầu.");
+  if (!slug || [...slug].length > maxLength || !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(slug)) {
+    return missing();
+  }
+  return publicQuery(read);
 }

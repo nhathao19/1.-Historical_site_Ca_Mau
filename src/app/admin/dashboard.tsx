@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, checkVersion, detail, problem, sites, type Area, type Detail, type Row } from "./client";
 import { Editor } from "./editor";
+import { isLogoutPending, subscribeLogoutPending } from "./logout-guard";
 
 const defaults = { query: "", communeId: "", includeDeleted: false };
 type Filters = typeof defaults;
@@ -17,6 +18,7 @@ export function Dashboard() {
   const [editing, setEditing] = useState<Detail | null>();
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
+  const logoutPending = useSyncExternalStore(subscribeLogoutPending, isLogoutPending, () => false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -29,6 +31,7 @@ export function Dashboard() {
   }, [attempt]);
 
   function change(site?: Detail | null, message = "") {
+    if (isLogoutPending()) return;
     setEditing(site);
     setRevision(n => n + 1);
     setNotice(message);
@@ -40,7 +43,11 @@ export function Dashboard() {
       <button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Thử lại</button></> : "Đang tải danh sách xã, phường…"}
   </div>;
 
-  return <>
+  return <fieldset
+    disabled={logoutPending}
+    aria-busy={logoutPending || undefined}
+    style={{ border: 0, margin: 0, padding: 0, minWidth: 0, pointerEvents: logoutPending ? "none" : undefined }}
+  >
     <div className="titleRow">
       <div>
         <h2 tabIndex={-1} ref={heading}>{editing === undefined ? "Quản lý di tích" :
@@ -69,7 +76,7 @@ export function Dashboard() {
       <SiteRows key={JSON.stringify([filters, listVersion])} filters={filters} open={change}
         removed={message => { setNotice(message); resetList(n => n + 1); }}/>
     </div> : <Editor key={revision} onDirty={() => setNotice("")} site={editing} areas={areas} change={change}/>}
-  </>;
+  </fieldset>;
 }
 
 function SiteRows({ filters, open, removed }: {
@@ -79,6 +86,7 @@ function SiteRows({ filters, open, removed }: {
   const [request, setRequest] = useState({ cursor: "" });
   const [stage, setStage] = useState<"loading" | "error" | "done">("loading");
   const [busy, setBusy] = useState("");
+  const logoutPending = useSyncExternalStore(subscribeLogoutPending, isLogoutPending, () => false);
   const [error, setError] = useState("");
   const active = useRef(false);
   useEffect(() => {
@@ -102,7 +110,7 @@ function SiteRows({ filters, open, removed }: {
   }, [filters, request]);
 
   async function action(row: Row, deleting: boolean) {
-    if (busy || (deleting && !window.confirm("Xóa “" + row.name + "”? Di tích sẽ bị ẩn ngay và các tệp sẽ được yêu cầu xóa."))) return;
+    if (busy || logoutPending || isLogoutPending() || (deleting && !window.confirm("Xóa “" + row.name + "”? Di tích sẽ bị ẩn ngay và các tệp sẽ được yêu cầu xóa."))) return;
     setBusy(row.id); setError("");
     try {
       if (!deleting) {

@@ -1,0 +1,13 @@
+@media (max-width: 800px) {
+  .nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: clamp(12px, 4vw, 24px);
+    row-gap: 4px;
+    max-width: 100%;
+  }
+
+  .nav a {
+    white-space: nowrap;
+  }
+}

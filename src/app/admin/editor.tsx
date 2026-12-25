@@ -1,8 +1,15 @@
 import { arrange, type Article } from "@/modules/sites/article";
 import { ArticleEditor } from "./article-editor";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { api, checkVersion, detail, pointsPayload, problem, sessionEnded, sites, type Area, type Detail,
   type DraftPoint, type Problem } from "./client";
+import {
+  clearEditorLogoutGuard,
+  isLogoutNavigationAllowed,
+  isLogoutPending,
+  setEditorLogoutGuard,
+  subscribeLogoutPending,
+} from "./logout-guard";
 import { MediaPanel } from "./media-panel";
 
 type Props = {
@@ -23,12 +30,25 @@ export function Editor({ areas, site, change, onDirty }: Props) {
   const [dirty, setDirty] = useState(false);
   const [mediaDirty, setMediaDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const logoutPending = useSyncExternalStore(subscribeLogoutPending, isLogoutPending, () => false);
+  const locked = busy || logoutPending;
   const [error, setError] = useState<Problem>();
   const banner = useRef<HTMLDivElement>(null);
+  const guardOwner = useRef<object>({});
   const stale = !!site && error?.status === 409;
   useEffect(() => {
+    const owner = guardOwner.current;
+    setEditorLogoutGuard(owner, { dirty, mediaDirty, busy });
+  }, [dirty, mediaDirty, busy]);
+  useEffect(() => {
+    const owner = guardOwner.current;
+    return () => clearEditorLogoutGuard(owner);
+  }, []);
+  useEffect(() => {
     if (!dirty && !mediaDirty && !busy) return;
-    const warn = (e: BeforeUnloadEvent) => { if (!sessionEnded) e.preventDefault(); };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!sessionEnded && !isLogoutNavigationAllowed()) e.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, mediaDirty, busy]);
@@ -41,6 +61,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
     requestAnimationFrame(() => banner.current?.focus());
   }
   function revise(next: DraftPoint[]) {
+    if (isLogoutPending()) return;
     onDirty(); setDirty(true); setChangedPoints(true); setPoints(next);
   }
   function add() {
@@ -56,7 +77,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
   const field = (name: string) => error?.fields[name] && <small className="invalid">{error.fields[name]}</small>;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || stale || site?.deletedAt) return;
+    if (locked || isLogoutPending() || stale || site?.deletedAt) return;
     if (mediaDirty && !window.confirm("Lưu di tích sẽ bỏ các chỉnh sửa tư liệu chưa lưu và tệp chưa tải lên. Tiếp tục?")) return;
     const values = new FormData(e.currentTarget);
     const text = (key: string) => String(values.get(key) ?? "").trim();
@@ -78,7 +99,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
   }
 
   async function reload() {
-    if (!site || !discard()) return;
+    if (locked || isLogoutPending() || !site || !discard()) return;
     setBusy(true);
     try { change(await detail(site.id)); }
     catch (err) { fail(err); }
@@ -87,18 +108,18 @@ export function Editor({ areas, site, change, onDirty }: Props) {
 
   return <>
     <div className="bar">
-      <button disabled={busy} onClick={() => { if (discard()) change(); }}>← Danh sách di tích</button>
+      <button disabled={locked} onClick={() => { if (!isLogoutPending() && discard()) change(); }}>← Danh sách di tích</button>
       {site && !site.deletedAt && <a href={"/di-tich/" + encodeURIComponent(site.slug)}
         target="_blank" rel="noopener noreferrer">Xem trang di tích ↗</a>}
     </div>
     <div className="editorGrid">
-      <form className="sheet editForm" onSubmit={submit} onChange={() => { onDirty(); setDirty(true); }}>
+      <form className="sheet editForm" onSubmit={submit} onChange={() => { if (isLogoutPending()) return; onDirty(); setDirty(true); }}>
         {error && <div tabIndex={-1} role="alert" ref={banner}>
           {error.message}{field("article")}{field("milestones")}
           {stale && <p>Bản nháp vẫn còn. Hãy sao chép nội dung cần giữ trước khi tải lại.</p>}
-          {site && <button type="button" disabled={busy} onClick={reload}>Tải lại di tích</button>}
+          {site && <button type="button" disabled={locked} onClick={reload}>Tải lại di tích</button>}
         </div>}
-        <fieldset disabled={busy || !!site?.deletedAt}>
+        <fieldset disabled={locked || !!site?.deletedAt}>
           <legend>Thông tin di tích</legend>
           <label>Tên di tích *<input name="name" required maxLength={240} defaultValue={site?.name}
             placeholder="Nhập tên di tích"/>{field("name")}</label>
@@ -115,12 +136,13 @@ export function Editor({ areas, site, change, onDirty }: Props) {
           <label>Giá trị giáo dục<textarea rows={4} name="educationalValue" defaultValue={site?.educationalValue ?? ""}/>
             {field("educationalValue")}</label>
         </fieldset>
-        <fieldset disabled={busy || !!site?.deletedAt}>
+        <fieldset disabled={locked || !!site?.deletedAt}>
           <ArticleEditor article={article} points={points} media={ready} update={next => {
+            if (isLogoutPending()) return;
             onDirty(); setDirty(true); setLayout(next);
           }}/>
         </fieldset>
-        <fieldset disabled={busy || !!site?.deletedAt}>
+        <fieldset disabled={locked || !!site?.deletedAt}>
           <legend>Mốc lịch sử</legend>
           <p className="hint">Xóa mốc sẽ chuyển tư liệu của mốc về cuối bài.</p>
           <p className="hint">Mốc có số thứ tự nhỏ hơn sẽ hiện trước. Mỗi mốc cần một số riêng.</p>
@@ -151,14 +173,14 @@ export function Editor({ areas, site, change, onDirty }: Props) {
         </fieldset>
         {!site?.deletedAt && <div className="saveRow">
           <span className="hint">{dirty ? "Có thay đổi chưa lưu" : "* Thông tin bắt buộc"}</span>
-          <button className="primary" type="submit" disabled={busy || stale || (!!site && !dirty)}>
-            {busy ? "Đang xử lý…" : site ? "Lưu thay đổi" : "Tạo di tích"}
+          <button className="primary" type="submit" disabled={locked || stale || (!!site && !dirty)}>
+            {busy ? "Đang xử lý…" : logoutPending ? "Đang đăng xuất…" : site ? "Lưu thay đổi" : "Tạo di tích"}
           </button>
         </div>}
       </form>
       <aside className="sheet mediaPanel">
         <h3>Ảnh và video</h3>
-        {site ? <MediaPanel onRefresh={setMedia} site={site} busy={busy} lock={setBusy} onDraft={value => { setMediaDirty(value); onDirty(); }}/> : <p className="hint">Lưu di tích trước để tải tư liệu lên.</p>}
+        {site ? <MediaPanel onRefresh={setMedia} site={site} busy={locked} lock={setBusy} onDraft={value => { setMediaDirty(value); onDirty(); }}/> : <p className="hint">Lưu di tích trước để tải tư liệu lên.</p>}
       </aside>
     </div>
   </>;
