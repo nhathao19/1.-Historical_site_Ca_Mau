@@ -21,7 +21,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         aria-expanded={open}
         aria-controls="mobileNav"
         onClick={() => setOpen(v => !v)}
-        className="md:hidden inline-flex items-center justify-center w-10 h-10 bg-surface-container-lowest border border-outline-variant rounded text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2"
+        className="md:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 bg-surface-container-lowest border border-outline-variant rounded text-primary hover:border-primary transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2"
       >
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           {open ? (

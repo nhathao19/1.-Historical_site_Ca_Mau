@@ -89,7 +89,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       title={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
       data-theme-toggle="true"
-      className={`inline-flex items-center justify-center gap-gutter-xs min-h-[40px] px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest text-primary hover:border-secondary hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 font-label text-label-md shrink-0 cursor-pointer ${className}`.trim()}
+      className={`inline-flex items-center justify-center gap-gutter-xs min-w-[40px] min-h-[40px] px-2.5 lg:px-3 py-2 rounded border border-outline-variant bg-surface-container-lowest text-primary hover:border-secondary hover:bg-primary-container transition-colors duration-state-change focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 font-label text-label-md shrink-0 cursor-pointer ${className}`.trim()}
     >
       {isDark ? (
         <svg

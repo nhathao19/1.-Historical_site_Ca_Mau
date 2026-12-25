@@ -728,6 +728,10 @@
 }
 
 @media (max-width: 639px) {
+  .heroSection {
+    padding: 20px 16px 24px !important;
+  }
+
   .heroCaption {
     padding: 8px 12px;
   }
