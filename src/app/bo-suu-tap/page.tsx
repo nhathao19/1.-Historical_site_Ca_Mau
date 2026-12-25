@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { HeritageCollections } from "@/modules/learning/heritage-collections";
 import { Shell } from "@/modules/learning/shell";
+import styles from "@/modules/learning/heritage-collections.module.css";
 
-export const metadata = { title: "Bộ sưu tập di tích | Giáo dục truyền thống Cà Mau" };
+export const metadata = { title: "Bộ sưu tập di tích | Bảo tàng số Cà Mau" };
 
 export default function HeritageCollectionsPage() {
   return (
@@ -10,17 +11,25 @@ export default function HeritageCollectionsPage() {
       <Suspense
         fallback={
           <>
-            <div className="intro collectionHero">
-              <div className="collectionHeroCopy">
-                <p className="heroEyebrow">Tư liệu số hóa · Bảo tàng số Cà Mau</p>
-                <h1>Bộ sưu tập <em>di tích</em></h1>
-                <p>
-                  Duyệt các di tích lịch sử, văn hóa và kiến trúc đã xác minh theo địa phương, cấp xếp hạng và chủ đề.
+            <section
+              className={`intro collectionHero ${styles.heroSection}`}
+              aria-label="Giới thiệu bộ sưu tập"
+            >
+              <div className={`collectionHeroCopy ${styles.heroCopy}`}>
+                <div className={styles.heroBadgeRow}>
+                  <span className={styles.heroBadge}>Tư liệu số hóa</span>
+                  <span className={styles.heroSubLabel}>Bảo tàng số Cà Mau</span>
+                </div>
+                <h1 className={styles.heroTitle}>Bộ sưu tập Di sản &amp; Kiến trúc Văn hóa</h1>
+                <p className={styles.heroLead}>
+                  Tuyển chọn các di tích lịch sử, văn hóa và kiến trúc đã xác minh theo địa phương, cấp xếp hạng và chủ đề phục vụ học tập truyền thống.
                 </p>
               </div>
-              <div className="heroPattern" aria-hidden="true" />
-            </div>
-            <p role="status">Đang tải bộ sưu tập di tích…</p>
+              <div className={styles.heroVisual}>
+                <div className={`heroPattern ${styles.heroPatternFrame}`} aria-hidden="true" />
+              </div>
+            </section>
+            <p role="status" className={styles.statusText}>Đang tải bộ sưu tập di tích…</p>
           </>
         }
       >
