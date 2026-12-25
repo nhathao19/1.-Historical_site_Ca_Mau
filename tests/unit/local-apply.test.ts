@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { validateSnapshot } from "../../src/modules/communes/boundary-validation";
 import { originals } from "../../src/modules/traditions/content";
@@ -23,12 +23,23 @@ import {
 } from "../../scripts/editorial/local-apply";
 import type { Expansion } from "../../scripts/editorial/expansion";
 
+const TEMP_PREFIX = "a12-local-apply-";
 const tempDirs: string[] = [];
 
-function makeTempDir(prefix = "a12-local-apply-") {
+function makeTempDir(prefix = TEMP_PREFIX) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   tempDirs.push(dir);
   return dir;
+}
+
+function safeRemoveTempDir(dir: string) {
+  const baseReal = realpathSync(tmpdir());
+  const target = resolve(dir);
+  const targetReal = realpathSync(target);
+  if (!targetReal.startsWith(baseReal + sep) || !basename(targetReal).startsWith(TEMP_PREFIX)) {
+    throw new Error("Từ chối dọn thư mục ngoài phạm vi mkdtemp.");
+  }
+  rmSync(targetReal, { recursive: true, force: true });
 }
 
 function sha256(bytes: Buffer | string) {
@@ -420,7 +431,7 @@ function createSyntheticDb(opts: {
 afterEach(() => {
   vi.unstubAllEnvs();
   while (tempDirs.length) {
-    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+    safeRemoveTempDir(tempDirs.pop()!);
   }
 });
 
@@ -502,9 +513,15 @@ describe("verifyBackupManifest", () => {
       .toThrow("Danh sách tệp");
   });
 
-  test("rejects path traversal, symlinks and stale/future timestamps", () => {
+  test("rejects path traversal, ADS/colon, trailing dot-space, symlinks and stale/future timestamps", () => {
     expect(() => verifyBackupManifest(createValidBackupFixture({ dumpFile: "../secret.dump" }).manifestPath))
       .toThrow("path traversal");
+    expect(() => verifyBackupManifest(createValidBackupFixture({ dumpFile: "db.dump:stream" }).manifestPath))
+      .toThrow("ADS");
+    expect(() => verifyBackupManifest(createValidBackupFixture({ dumpFile: "db.dump." }).manifestPath))
+      .toThrow("phân đoạn");
+    expect(() => verifyBackupManifest(createValidBackupFixture({ dumpFile: "db.dump " }).manifestPath))
+      .toThrow("phân đoạn");
     expect(() => verifyBackupManifest(createValidBackupFixture({ mediaPath: "/abs/media" }).manifestPath))
       .toThrow("tuyệt đối");
     expect(() => verifyBackupManifest(createValidBackupFixture({ ageMs: 48 * 60 * 60 * 1000 }).manifestPath))
@@ -514,17 +531,21 @@ describe("verifyBackupManifest", () => {
 
     const fx = createValidBackupFixture();
     const linkPath = join(fx.root, "manifest-link.json");
+    let symlinkCreated = false;
     try {
       symlinkSync(fx.manifestPath, linkPath);
-      expect(() => verifyBackupManifest(linkPath)).toThrow("symlink");
+      symlinkCreated = true;
     } catch {
-      // On Windows without symlink privileges, skip symlink creation only.
+      // On Windows without symlink privileges, skip only symlink creation.
+    }
+    if (symlinkCreated) {
+      expect(() => verifyBackupManifest(linkPath)).toThrow("symlink");
     }
   });
 });
 
 describe("runLocalApply (synthetic DB)", () => {
-  test("rejects production environment and mismatched plan hash before connecting", async () => {
+  test("rejects production environment, missing runtime apply planHash and mismatched plan hash before connecting", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const connect = vi.fn();
     await expect(runLocalApply(
@@ -538,6 +559,18 @@ describe("runLocalApply (synthetic DB)", () => {
       { mode: "dry-run", reviewRoot: "unused" },
       { loadPlan: () => makeSyntheticPlan("f".repeat(64)), connect },
     )).rejects.toThrow("Plan hash");
+    expect(connect).not.toHaveBeenCalled();
+
+    await expect(runLocalApply(
+      {
+        mode: "apply",
+        reviewRoot: "unused",
+        planHash: undefined as unknown as string,
+        backupManifest: "unused.json",
+        confirmation: "ca_mau_a03_dev",
+      },
+      { loadPlan: () => makeSyntheticPlan(), connect },
+    )).rejects.toThrow("planHash");
     expect(connect).not.toHaveBeenCalled();
   });
 

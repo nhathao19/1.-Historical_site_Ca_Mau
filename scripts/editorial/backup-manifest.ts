@@ -51,16 +51,19 @@ function sha256Hex(bytes: Buffer): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function assertSafeRelativePath(raw: string, label: string): string {
+export function assertSafeRelativePath(raw: string, label: string): string {
   if (typeof raw !== "string" || !raw.length || raw.includes("\0")) {
     throw new BackupManifestError("Đường dẫn không hợp lệ: " + label);
+  }
+  if (raw.includes(":")) {
+    throw new BackupManifestError("Không cho phép ký tự ':' hoặc Windows ADS: " + label);
   }
   if (isAbsolute(raw) || raw.startsWith("\\") || raw.startsWith("/") || /^[a-zA-Z]:/.test(raw)) {
     throw new BackupManifestError("Không cho phép đường dẫn tuyệt đối: " + label);
   }
   const normalized = raw.replace(/\\/g, "/");
   const segments = normalized.split("/");
-  if (segments.some(seg => seg === "" || seg === "." || seg === "..")) {
+  if (segments.some(seg => seg === "" || seg === "." || seg === ".." || /[. ]$/.test(seg))) {
     throw new BackupManifestError("Phát hiện path traversal hoặc phân đoạn không hợp lệ: " + label);
   }
   return segments.join(sep);

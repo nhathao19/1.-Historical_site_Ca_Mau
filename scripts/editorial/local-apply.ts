@@ -163,6 +163,9 @@ export async function runLocalApply(
 
   let backup: VerifiedBackupSummary | undefined;
   if (options.mode === "apply") {
+    if (typeof options.planHash !== "string" || options.planHash !== APPROVED_PLAN_HASH) {
+      throw new LocalApplyError("Chế độ apply bắt buộc có planHash khớp bản duyệt đã chốt.");
+    }
     if (options.confirmation !== DEV_DB_NAME) {
       throw new LocalApplyError("Thiếu xác nhận ghi đúng DB " + DEV_DB_NAME + ".");
     }
