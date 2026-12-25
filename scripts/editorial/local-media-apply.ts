@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, sep } from "node:path";
+import { isDeepStrictEqual as same } from "node:util";
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import config from "../../local-r2/wrangler.json";
 import type { PrismaClient } from "../../src/generated/prisma/client";
 import { demoKey, localBucket, localMode, localPublic, localRoot } from "../../src/modules/media/delivery";
 import { lifetimeSeconds } from "../../src/modules/media/storage";
-import { patchInput } from "../../src/modules/sites/admin-input";
+import { articleInput, patchInput } from "../../src/modules/sites/admin-input";
 import { patchSiteIn } from "../../src/modules/sites/admin-sites";
-import { articleInput } from "../../src/modules/sites/article";
 import { editionInput } from "../../src/modules/traditions/input";
 import { publishIn } from "../../src/modules/traditions/service";
 import { createClient } from "../../src/server/persistence/prisma";
@@ -375,11 +375,12 @@ async function verifyExistingStorageObject(
 ) {
   const headInfo = await store.head(key);
   if (!headInfo) return false;
-  if (headInfo.mime && headInfo.mime.split(";")[0].trim().toLowerCase() !== JPEG_MIME) {
-    throw new LocalMediaApplyError("Xung đột MIME trên storage local cho " + label + ".");
+  const headMime = headInfo.mime?.split(";")[0]?.trim().toLowerCase();
+  if (headMime !== JPEG_MIME) {
+    throw new LocalMediaApplyError("Xung đột hoặc thiếu MIME trên storage local cho " + label + ".");
   }
-  if (headInfo.bytes !== undefined && headInfo.bytes !== expectedBytes) {
-    throw new LocalMediaApplyError("Xung đột kích thước trên storage local cho " + label + ".");
+  if (typeof headInfo.bytes !== "number" || headInfo.bytes !== expectedBytes) {
+    throw new LocalMediaApplyError("Xung đột hoặc thiếu kích thước trên storage local cho " + label + ".");
   }
   const existingBytes = await store.getBytes(key);
   if (!existingBytes) {
@@ -450,11 +451,12 @@ export async function runLocalMediaApply(
   });
 
   const db = connect();
-  const store = createStore();
+  let store: LocalMediaStore | undefined;
   const actions: MediaActionReport[] = [];
   const counts = { total: prepared.length, skipped: 0, uploaded: 0, attached: 0 };
 
   try {
+    store = createStore();
     // Gate: verify DB guard, migrations, and that the text phase is 100% applied (10 skipped).
     await db.$transaction(async (tx: Tx) => {
       await tx.$executeRaw`SET TRANSACTION READ ONLY`;
@@ -500,6 +502,8 @@ export async function runLocalMediaApply(
             rowByKey.mediaType !== "IMAGE" ||
             rowByKey.mimeType !== JPEG_MIME ||
             rowByKey.sizeBytes !== BigInt(photo.bytes) ||
+            rowByKey.status !== "READY" ||
+            rowByKey.deletionRequestedAt !== null ||
             rowByKey.objectDeletedAt !== null
           ) {
             throw new LocalMediaApplyError("Xung đột bản ghi SiteMedia cho " + photo.slug + ".");
@@ -512,21 +516,25 @@ export async function runLocalMediaApply(
             existingPlacement.caption !== photo.caption ||
             existingPlacement.credit !== photo.credit ||
             existingPlacement.source !== photo.source ||
-            !rowByKey ||
-            rowByKey.status !== "READY"
+            !rowByKey
           ) {
             throw new LocalMediaApplyError("Xung đột placement đã tồn tại cho " + photo.slug + ".");
           }
-        } else if (heroCollision) {
-          throw new LocalMediaApplyError("Xung đột vị trí hero cho " + photo.slug + ".");
+        } else {
+          // Workflow creates SiteMedia(READY) + placement atomically.
+          // Any existing row without a matching placement is a conflict (never revive or re-attach).
+          if (rowByKey) {
+            throw new LocalMediaApplyError("Xung đột bản ghi SiteMedia không có placement tương ứng cho " + photo.slug + ".");
+          }
+          if (heroCollision) {
+            throw new LocalMediaApplyError("Xung đột vị trí hero cho " + photo.slug + ".");
+          }
         }
 
         return {
           ownerId: owner.id,
           updatedAt: owner.updatedAt.toISOString(),
           alreadyAttached: Boolean(existingPlacement),
-          hasReadyRow: rowByKey?.status === "READY",
-          hasRow: Boolean(rowByKey),
         };
       }, { isolationLevel: "Serializable", timeout: 15000 });
 
@@ -595,44 +603,28 @@ export async function runLocalMediaApply(
             throw new LocalMediaApplyError("Xung đột vị trí hero khi commit cho " + photo.slug + ".");
           }
 
-          const existingRow = await tx.siteMedia.findUnique({ where: { id: mediaId } });
-          if (!existingRow) {
-            const count = await tx.siteMedia.count({
-              where: isEdition ? { traditionId: owner.id } : { siteId: owner.id },
-            });
-            await tx.siteMedia.create({
-              data: {
-                id: mediaId,
-                ...(isEdition ? { traditionId: owner.id } : { siteId: owner.id }),
-                mediaType: "IMAGE",
-                mimeType: JPEG_MIME,
-                status: "READY",
-                altText: photo.caption,
-                sizeBytes: BigInt(photo.bytes),
-                displayOrder: count,
-                objectKey,
-              },
-            });
-          } else {
-            const ownerOk = isEdition
-              ? existingRow.traditionId === owner.id && existingRow.siteId === null
-              : existingRow.siteId === owner.id && existingRow.traditionId === null;
-            if (
-              !ownerOk ||
-              existingRow.objectKey !== objectKey ||
-              existingRow.mimeType !== JPEG_MIME ||
-              existingRow.sizeBytes !== BigInt(photo.bytes) ||
-              existingRow.objectDeletedAt !== null
-            ) {
-              throw new LocalMediaApplyError("Xung đột bản ghi SiteMedia khi commit cho " + photo.slug + ".");
-            }
-            if (existingRow.status !== "READY") {
-              await tx.siteMedia.update({
-                where: { id: mediaId },
-                data: { status: "READY", altText: photo.caption },
-              });
-            }
+          const existingRowById = await tx.siteMedia.findUnique({ where: { id: mediaId } });
+          const existingRow = existingRowById ?? await tx.siteMedia.findFirst({ where: { objectKey } });
+          if (existingRow) {
+            // Never revive non-READY/deleted rows or re-attach orphaned rows without placement.
+            throw new LocalMediaApplyError("Xung đột bản ghi SiteMedia đã tồn tại khi commit cho " + photo.slug + ".");
           }
+          const count = await tx.siteMedia.count({
+            where: isEdition ? { traditionId: owner.id } : { siteId: owner.id },
+          });
+          await tx.siteMedia.create({
+            data: {
+              id: mediaId,
+              ...(isEdition ? { traditionId: owner.id } : { siteId: owner.id }),
+              mediaType: "IMAGE",
+              mimeType: JPEG_MIME,
+              status: "READY",
+              altText: photo.caption,
+              sizeBytes: BigInt(photo.bytes),
+              displayOrder: count,
+              objectKey,
+            },
+          });
 
           const nextPlacements = [
             ...article.placements,
@@ -653,18 +645,38 @@ export async function runLocalMediaApply(
             const planEdition = plan.editions.find(e => e.slug === edition.slug);
             assert(planEdition, "Thiếu bản chuyên đề trong kế hoạch.");
             assert.equal(planEdition.historicalProfiles, undefined, "Không được sửa hồ sơ lãnh đạo");
-            // historicalProfiles is omitted so publishIn preserves existing DB value untouched.
+            const currentEdition = editionInput({
+              slug: edition.slug,
+              title: edition.title,
+              lead: edition.lead,
+              sources: edition.sources,
+              milestones: edition.milestones,
+              article: { ...article, placements: [] },
+            });
+            if (!same(currentEdition, planEdition)) {
+              throw new LocalMediaApplyError("Nội dung chuyên đề đã thay đổi ngoài kế hoạch: " + edition.slug + ".");
+            }
+            // Keep current edition fields intact and omit historicalProfiles so existing DB value is untouched.
             await publishIn(
               tx,
-              editionInput({ ...planEdition, article: { ...article, placements: nextPlacements } }),
+              editionInput({
+                slug: edition.slug,
+                title: edition.title,
+                lead: edition.lead,
+                sources: edition.sources,
+                milestones: edition.milestones,
+                article: { ...article, placements: nextPlacements },
+              }),
               { id: edition.id, version: edition.updatedAt.toISOString() },
             );
           }
         }, { isolationLevel: "Serializable", timeout: 30000 });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Lỗi transaction DB.";
+        const safeReason = error instanceof LocalMediaApplyError
+          ? error.message
+          : "Lỗi giao dịch DB khi gắn media.";
         throw new LocalMediaApplyError(
-          `${message} (objectKey=${objectKey}, mediaId=${mediaId}; object deterministic được giữ nguyên để resume idempotent, không tự xóa.)`,
+          `${safeReason} (objectKey=${objectKey}, mediaId=${mediaId}; object deterministic được giữ nguyên để resume idempotent, không tự xóa.)`,
         );
       }
 
@@ -691,7 +703,7 @@ export async function runLocalMediaApply(
       counts,
     };
   } finally {
-    store.close?.();
+    store?.close?.();
     await db.$disconnect();
   }
 }

@@ -169,7 +169,23 @@ type SyntheticMediaRow = {
   sizeBytes: bigint;
   displayOrder: number;
   objectKey: string;
+  deletionRequestedAt: Date | null;
   objectDeletedAt: Date | null;
+};
+
+type SiteSeedMilestone = {
+  title: string;
+  dateLabel: string | null;
+  description: string | null;
+  sortOrder: number;
+};
+
+type SiteSeedData = {
+  address: string | null;
+  introduction: string | null;
+  educationalValue: string | null;
+  article: unknown;
+  milestones: SiteSeedMilestone[];
 };
 
 function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; failOnAttachSlug?: string }) {
@@ -181,14 +197,23 @@ function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; fail
 
   const textApplied = opts?.textApplied ?? true;
   let sites = new Map<string, SyntheticSite>();
-  for (const [i, item] of [...plan.sites, ...plan.updates].entries()) {
-    const id = "20000000-0000-4000-8000-" + String(i + 1).padStart(12, "0");
-    if (!textApplied && !("base" in item)) continue;
-    const data = "base" in item && !textApplied ? item.base : item.data;
-    sites.set(item.slug, {
-      id,
+  const seedEntries: { slug: string; name: string; data: SiteSeedData; isNew: boolean }[] = [
+    ...plan.sites.map(item => ({ slug: item.slug, name: item.name, data: item.data as SiteSeedData, isNew: true })),
+    ...plan.updates.map(item => ({
       slug: item.slug,
       name: item.name,
+      data: (textApplied ? item.data : item.base) as SiteSeedData,
+      isNew: false,
+    })),
+  ];
+  for (const [i, entry] of seedEntries.entries()) {
+    const id = "20000000-0000-4000-8000-" + String(i + 1).padStart(12, "0");
+    if (!textApplied && entry.isNew) continue;
+    const { data } = entry;
+    sites.set(entry.slug, {
+      id,
+      slug: entry.slug,
+      name: entry.name,
       communeId: wardId,
       address: data.address,
       introduction: data.introduction,
@@ -196,7 +221,7 @@ function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; fail
       article: structuredClone(data.article),
       deletedAt: null,
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-      milestones: data.milestones.map((m, j) => ({
+      milestones: data.milestones.map((m: SiteSeedMilestone, j: number) => ({
         ...m,
         id: "30000000-0000-4000-8000-" + String(i * 10 + j + 1).padStart(12, "0"),
         siteId: id,
@@ -296,9 +321,9 @@ function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; fail
         count: vi.fn(async ({ where }: { where: { siteId?: string; traditionId?: string } }) =>
           [...draftMedia.values()].filter(m =>
             (where.siteId ? m.siteId === where.siteId : m.traditionId === where.traditionId)).length),
-        create: vi.fn(async ({ data }: { data: Omit<SyntheticMediaRow, "objectDeletedAt"> }) => {
+        create: vi.fn(async ({ data }: { data: Omit<SyntheticMediaRow, "deletionRequestedAt" | "objectDeletedAt"> }) => {
           dbWrites++;
-          const row: SyntheticMediaRow = { ...data, objectDeletedAt: null };
+          const row: SyntheticMediaRow = { ...data, deletionRequestedAt: null, objectDeletedAt: null };
           draftMedia.set(row.id, row);
           return row;
         }),
@@ -356,6 +381,7 @@ function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; fail
   return {
     db,
     sitesRef: () => sites,
+    mediaRowsRef: () => mediaRows,
     mediaCount: () => mediaRows.size,
     dbWrites: () => dbWrites,
     leadershipMutated: () => leadershipMutated,
@@ -523,18 +549,46 @@ describe("runLocalMediaApply (mock store + synthetic DB)", () => {
       mediaTotalBytes: 20,
     }));
 
-    // Local file hash mismatch
+    // Local file hash mismatch (EXACT same byte length, different bytes)
     const badStore = createMockStore();
     const badDb = createSyntheticDb(plan);
     await expect(runLocalMediaApply(
       { mode: "dry-run", reviewRoot: "unused" },
       {
         loadPlan: () => plan,
-        readLocalPhoto: () => makeJpeg(999),
+        readLocalPhoto: (_, rel) => {
+          const sameLen = Buffer.from(photoBuffers.get(rel)!);
+          sameLen[sameLen.length - 1] ^= 0xff;
+          return sameLen;
+        },
         connect: () => badDb.db,
         createStore: () => badStore.store,
       },
     )).rejects.toThrow("SHA-256");
+
+    // Local file size mismatch
+    await expect(runLocalMediaApply(
+      { mode: "dry-run", reviewRoot: "unused" },
+      {
+        loadPlan: () => plan,
+        readLocalPhoto: () => makeJpeg(999999),
+        connect: () => createSyntheticDb(plan).db,
+        createStore: () => createMockStore().store,
+      },
+    )).rejects.toThrow("Kích thước");
+
+    // Missing HEAD MIME / size must fail closed
+    const badHeadStore = createMockStore();
+    badHeadStore.store.head = async () => ({ bytes: undefined, mime: "image/jpeg" });
+    await expect(runLocalMediaApply(
+      { mode: "dry-run", reviewRoot: "unused" },
+      {
+        loadPlan: () => plan,
+        readLocalPhoto: (_, rel) => photoBuffers.get(rel)!,
+        connect: () => createSyntheticDb(plan).db,
+        createStore: () => badHeadStore.store,
+      },
+    )).rejects.toThrow("kích thước");
 
     // Existing object collision (different bytes at deterministic key)
     const p0 = plan.photos[0];
@@ -572,7 +626,7 @@ describe("runLocalMediaApply (mock store + synthetic DB)", () => {
       },
     )).rejects.toThrow("hero");
 
-    // DB attach failure after PUT leaves deterministic object and reports resume guidance
+    // DB attach failure after PUT leaves deterministic object and reports resume guidance (sanitized)
     const failStore = createMockStore();
     const failDb = createSyntheticDb(plan, { failOnAttachSlug: "new-site-1" });
     await expect(runLocalMediaApply(
@@ -590,8 +644,95 @@ describe("runLocalMediaApply (mock store + synthetic DB)", () => {
         connect: () => failDb.db,
         createStore: () => failStore.store,
       },
-    )).rejects.toThrow("resume idempotent");
+    )).rejects.toThrow("Lỗi giao dịch DB khi gắn media");
     expect(failStore.objects.has(key0)).toBe(true);
     expect(failDb.mediaCount()).toBe(0);
+
+    // Deterministic orphan resume: object exists with valid SHA-256, no DB row -> attaches without re-PUT
+    const resumeDb = createSyntheticDb(plan);
+    const resumeDry = await runLocalMediaApply(
+      { mode: "dry-run", reviewRoot: "unused" },
+      {
+        loadPlan: () => plan,
+        readLocalPhoto: (_, rel) => photoBuffers.get(rel)!,
+        connect: () => resumeDb.db,
+        createStore: () => failStore.store,
+      },
+    );
+    expect(resumeDry.actions[0].action).toBe("WOULD_ATTACH_EXISTING");
+    const putsBeforeResume = failStore.putCount();
+    const resumed = await runLocalMediaApply(
+      {
+        mode: "apply",
+        reviewRoot: "unused",
+        planHash: APPROVED_PLAN_HASH,
+        backupManifest: "manifest.json",
+        confirmation: "ca_mau_a03_dev",
+      },
+      {
+        loadPlan: () => plan,
+        readLocalPhoto: (_, rel) => photoBuffers.get(rel)!,
+        verifyBackup,
+        connect: () => resumeDb.db,
+        createStore: () => failStore.store,
+      },
+    );
+    expect(resumed.actions[0].action).toBe("ATTACHED_EXISTING");
+    expect(resumed.counts).toEqual({ total: 8, skipped: 0, uploaded: 7, attached: 8 });
+    expect(failStore.putCount()).toBe(putsBeforeResume + 7);
+  });
+
+  test("rejects non-READY, deletionRequestedAt and READY-without-placement rows and disconnects if createStore throws", async () => {
+    stubLocalEnv();
+    const { plan, photoBuffers } = makeSyntheticMediaFixture();
+    const p0 = plan.photos[0];
+    const id0 = deterministicMediaId(plan.hash, p0.slug, p0.target, p0.sha256);
+    const key0 = "media/" + id0;
+
+    for (const badState of [
+      { status: "FAILED", deletionRequestedAt: null },
+      { status: "DELETING", deletionRequestedAt: new Date() },
+      { status: "READY", deletionRequestedAt: new Date() },
+      { status: "READY", deletionRequestedAt: null }, // READY without placement (user detached)
+    ]) {
+      const dbMock = createSyntheticDb(plan);
+      const site1 = dbMock.sitesRef().get("new-site-1")!;
+      dbMock.mediaRowsRef().set(id0, {
+        id: id0,
+        siteId: site1.id,
+        traditionId: null,
+        mediaType: "IMAGE",
+        mimeType: "image/jpeg",
+        status: badState.status,
+        altText: p0.caption,
+        sizeBytes: BigInt(p0.bytes),
+        displayOrder: 0,
+        objectKey: key0,
+        deletionRequestedAt: badState.deletionRequestedAt,
+        objectDeletedAt: null,
+      });
+      await expect(runLocalMediaApply(
+        { mode: "dry-run", reviewRoot: "unused" },
+        {
+          loadPlan: () => plan,
+          readLocalPhoto: (_, rel) => photoBuffers.get(rel)!,
+          connect: () => dbMock.db,
+          createStore: () => createMockStore().store,
+        },
+      )).rejects.toThrow("Xung đột");
+    }
+
+    const dbMock = createSyntheticDb(plan);
+    const disconnectSpy = vi.spyOn(dbMock.db, "$disconnect");
+    await expect(runLocalMediaApply(
+      { mode: "dry-run", reviewRoot: "unused" },
+      {
+        loadPlan: () => plan,
+        readLocalPhoto: (_, rel) => photoBuffers.get(rel)!,
+        connect: () => dbMock.db,
+        createStore: () => { throw new Error("store init boom"); },
+      },
+    )).rejects.toThrow("store init boom");
+    expect(disconnectSpy).toHaveBeenCalledTimes(1);
   });
 });
