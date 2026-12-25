@@ -313,17 +313,24 @@ function createSyntheticDb(plan: Expansion, opts?: { textApplied?: boolean; fail
         findUnique: vi.fn(async ({ where }: { where: { id: string } }) => draftMedia.get(where.id) ?? null),
         findFirst: vi.fn(async ({ where }: { where: { objectKey?: string } }) =>
           [...draftMedia.values()].find(m => m.objectKey === where.objectKey) ?? null),
-        findMany: vi.fn(async ({ where }: { where: { siteId?: string; traditionId?: string; status?: string } }) =>
+        findMany: vi.fn(async ({ where }: { where: { siteId?: string; traditionId?: string; status?: string; objectDeletedAt?: Date | null } }) =>
           [...draftMedia.values()].filter(m =>
             (where.siteId ? m.siteId === where.siteId : true) &&
             (where.traditionId ? m.traditionId === where.traditionId : true) &&
-            (where.status ? m.status === where.status : true))),
+            (where.status ? m.status === where.status : true) &&
+            ("objectDeletedAt" in where ? m.objectDeletedAt === where.objectDeletedAt : true))),
         count: vi.fn(async ({ where }: { where: { siteId?: string; traditionId?: string } }) =>
           [...draftMedia.values()].filter(m =>
             (where.siteId ? m.siteId === where.siteId : m.traditionId === where.traditionId)).length),
-        create: vi.fn(async ({ data }: { data: Omit<SyntheticMediaRow, "deletionRequestedAt" | "objectDeletedAt"> }) => {
+        create: vi.fn(async ({ data }: { data: Omit<SyntheticMediaRow, "siteId" | "traditionId" | "deletionRequestedAt" | "objectDeletedAt"> & { siteId?: string | null; traditionId?: string | null } }) => {
           dbWrites++;
-          const row: SyntheticMediaRow = { ...data, deletionRequestedAt: null, objectDeletedAt: null };
+          const row: SyntheticMediaRow = {
+            ...data,
+            siteId: data.siteId ?? null,
+            traditionId: data.traditionId ?? null,
+            deletionRequestedAt: null,
+            objectDeletedAt: null,
+          };
           draftMedia.set(row.id, row);
           return row;
         }),
@@ -606,11 +613,26 @@ describe("runLocalMediaApply (mock store + synthetic DB)", () => {
       },
     )).rejects.toThrow("Xung đột");
 
-    // Hero collision
+    // Hero collision: seed matching READY IMAGE row so text gate passes and hero guard triggers.
     const heroDb = createSyntheticDb(plan);
     const site1 = heroDb.sitesRef().get("new-site-1")!;
+    const existingHeroId = "99999999-0000-4000-8000-000000000001";
+    heroDb.mediaRowsRef().set(existingHeroId, {
+      id: existingHeroId,
+      siteId: site1.id,
+      traditionId: null,
+      mediaType: "IMAGE",
+      mimeType: "image/jpeg",
+      status: "READY",
+      altText: "Cũ",
+      sizeBytes: BigInt(123),
+      displayOrder: 0,
+      objectKey: "media/" + existingHeroId,
+      deletionRequestedAt: null,
+      objectDeletedAt: null,
+    });
     (site1.article as { placements: unknown[] }).placements.push({
-      mediaId: "99999999-0000-4000-8000-000000000001",
+      mediaId: existingHeroId,
       target: "hero",
       caption: "Cũ",
       credit: "",
