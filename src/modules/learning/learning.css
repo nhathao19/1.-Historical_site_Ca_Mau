@@ -149,10 +149,14 @@
 }
 .coast { width: 32%; max-width: 390px; }
 
-/* Collections compact editorial hero (decorative CSS pattern, zero fake images) */
+/* Collections compact editorial hero (verified cover photo with CSS pattern fallback) */
 .collectionHero {
   position: relative;
-  padding: var(--space-4) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 420px);
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-5);
   margin-top: var(--space-3);
   margin-bottom: var(--space-4);
   background: var(--paper);
@@ -160,6 +164,13 @@
   border-top: 3px solid var(--navy);
   border-radius: var(--radius-lg);
   overflow: hidden;
+}
+.collectionHeroCopy {
+  min-width: 0;
+}
+.collectionHeroCopy p {
+  margin-top: var(--space-2);
+  max-width: 56ch;
 }
 .heroEyebrow {
   margin: 0 0 var(--space-2);
@@ -181,6 +192,14 @@
   background-size: 32px 32px;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
+}
+.collectionHero .heroPattern {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 0;
+  align-self: center;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
 }
 
 /* Map Workspace — 1st-screen priority */
@@ -491,7 +510,12 @@
   .mast nav a { padding: 10px 2px 10px; font-size: 14px; gap: 6px; }
   .brand svg { width: 34px; height: 34px; }
   .intro { padding: var(--space-3) 0; }
-  .collectionHero { padding: var(--space-3); }
+  .collectionHero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+  .collectionHero .heroPattern { display: none; }
   .heroPattern { display: none; }
   .intro p { font-size: 15px; line-height: 24px; }
   .learn .article { padding-top: 18px; font-size: 17px; }

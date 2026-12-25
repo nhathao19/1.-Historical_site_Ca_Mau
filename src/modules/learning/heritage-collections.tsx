@@ -9,6 +9,7 @@ import type {
   HeritageRank,
   HeritageTheme,
 } from "../sites/heritage-collections";
+import { safeMedia } from "./catalog";
 import { parseCollectionsPayload } from "./heritage-collections-validation";
 import { Photo } from "./photo";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
@@ -38,12 +39,52 @@ type FilterState = {
   theme: string;
 };
 
+const RANK_PRIORITY: Readonly<Record<HeritageRank, number>> = {
+  special: 0,
+  national: 1,
+  provincial: 2,
+  unclassified: 3,
+};
+
 function sourceHost(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
     return "Nguồn công khai";
   }
+}
+
+function pickHeroItem(items: readonly HeritageCollectionItem[]): HeritageCollectionItem | null {
+  let best: HeritageCollectionItem | null = null;
+  for (const item of items) {
+    if (!safeMedia(item.coverImageUrl)) continue;
+    if (!best) {
+      best = item;
+      continue;
+    }
+    const rankDiff = RANK_PRIORITY[item.rank] - RANK_PRIORITY[best.rank];
+    if (rankDiff !== 0) {
+      if (rankDiff < 0) best = item;
+      continue;
+    }
+    const itemSourceScore = item.source ? 2 : item.themeSource ? 1 : 0;
+    const bestSourceScore = best.source ? 2 : best.themeSource ? 1 : 0;
+    if (itemSourceScore !== bestSourceScore) {
+      if (itemSourceScore > bestSourceScore) best = item;
+      continue;
+    }
+    const nameDiff = item.name.localeCompare(best.name, "vi");
+    if (nameDiff < 0 || (nameDiff === 0 && item.slug.localeCompare(best.slug) < 0)) {
+      best = item;
+    }
+  }
+  return best;
+}
+
+function heroCaptionMeta(item: HeritageCollectionItem): string {
+  if (item.rank !== "unclassified") return `${item.commune.name} · ${item.rankLabel}`;
+  if (item.theme !== "unclassified") return `${item.commune.name} · ${item.themeLabel}`;
+  return item.commune.name;
 }
 
 export function HeritageCollections() {
@@ -169,9 +210,60 @@ export function HeritageCollections() {
   }
 
   const hasActiveFilters = Boolean(filters.commune || filters.rank || filters.theme);
+  const heroItem = phase === "done" ? pickHeroItem(items) : null;
+  const heroDetailHref = heroItem ? "/di-tich/" + encodeURIComponent(heroItem.slug) : null;
+  const heroSourceUrl = heroItem ? (heroItem.source ?? heroItem.themeSource) : null;
 
   return (
-    <div className={styles.container}>
+    <>
+      <div className="intro collectionHero">
+        <div className="collectionHeroCopy">
+          <p className="heroEyebrow">Tư liệu số hóa · Bảo tàng số Cà Mau</p>
+          <h1>Bộ sưu tập <em>di tích</em></h1>
+          <p>
+            Duyệt các di tích lịch sử, văn hóa và kiến trúc đã xác minh theo địa phương, cấp xếp hạng và chủ đề.
+          </p>
+        </div>
+        {heroItem && heroDetailHref ? (
+          <figure className={styles.heroFigure}>
+            <Link
+              className={styles.heroMediaLink}
+              href={heroDetailHref}
+              aria-label={`Xem di tích nổi bật ${heroItem.name}`}
+            >
+              <div className={styles.heroMedia}>
+                <Photo
+                  url={heroItem.coverImageUrl}
+                  alt={`Ảnh bìa di tích ${heroItem.name} (${heroItem.commune.name})`}
+                  eager
+                />
+              </div>
+            </Link>
+            <figcaption className={styles.heroCaption}>
+              <div className={styles.heroCaptionMain}>
+                <Link className={styles.heroCaptionTitle} href={heroDetailHref}>
+                  {heroItem.name}
+                </Link>
+                <span className={styles.heroCaptionMeta}>{heroCaptionMeta(heroItem)}</span>
+              </div>
+              {heroSourceUrl && (
+                <a
+                  className={styles.heroCaptionSource}
+                  href={heroSourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Nguồn: {sourceHost(heroSourceUrl)} ↗
+                </a>
+              )}
+            </figcaption>
+          </figure>
+        ) : (
+          <div className="heroPattern" aria-hidden="true" />
+        )}
+      </div>
+
+      <div className={styles.container}>
       <section className={styles.filterPanel} aria-label="Bộ lọc bộ sưu tập di tích">
         <div className={styles.filterGrid}>
           <div className={styles.field}>
@@ -375,6 +467,7 @@ export function HeritageCollections() {
           })}
         </ul>
       )}
-    </div>
+      </div>
+    </>
   );
 }
