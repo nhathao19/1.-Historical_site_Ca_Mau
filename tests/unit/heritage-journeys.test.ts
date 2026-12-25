@@ -339,6 +339,11 @@ describe("A-20 source, safety, nav, and stylesheet checks", () => {
       expect(css).toContain("transition-duration: 0.01ms !important");
     }
     expect(presentationCss).toContain("aspect-ratio: 16 / 9");
+    expect(presentationCss).toContain(".stage:fullscreen");
+    expect(presentationCss).toContain("height: 100vh;");
+    expect(presentationCss).toContain("height: 100dvh;");
+    expect(presentationCss).toContain("box-sizing: border-box;");
+    expect(presentationCss).toContain("object-fit: contain;");
   });
 
   test("components avoid TraditionArticle, external links, and global theme mutation", () => {

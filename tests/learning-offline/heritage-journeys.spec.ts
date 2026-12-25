@@ -212,3 +212,46 @@ test("A-20.2 validates invalid journey param, supports keyboard controls, and fa
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Chế độ trình chiếu di sản" })).toBeVisible();
 });
+
+test("A-20.2 real fullscreen keeps stage and all controls inside viewport at projector resolutions", async ({ page }) => {
+  await page.goto("/trinh-chieu?journey=kham-pha-luong-the-tran");
+  await expect(page.getByText("Slide 1 / 2")).toBeVisible();
+
+  const stage = page.getByRole("region", { name: /Trình chiếu:/ });
+  const fullscreenBtn = page.getByRole("button", { name: "Toàn màn hình" });
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const isCurrentlyFullscreen = await page.evaluate(() => Boolean(document.fullscreenElement));
+    if (!isCurrentlyFullscreen) {
+      await fullscreenBtn.click();
+    }
+
+    const entered = await page.evaluate(() => Boolean(document.fullscreenElement));
+    test.skip(!entered, "Headless browser environment rejected real Fullscreen API.");
+
+    const metrics = await stage.evaluate(el => ({
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      innerHeight: window.innerHeight,
+    }));
+    expect(metrics.scrollHeight, `stage scrollHeight at ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
+      metrics.innerHeight + 1,
+    );
+
+    for (const label of ["Thu nhỏ", "Thoát (Esc)", "← Trước", "Sau →"]) {
+      const box = await page.getByRole("button", { name: label }).boundingBox();
+      expect(box, `${label} boundingBox at ${viewport.width}x${viewport.height}`).not.toBeNull();
+      if (!box) continue;
+      expect(box.y, `${label} top >= 0`).toBeGreaterThanOrEqual(0);
+      expect(
+        box.y + box.height,
+        `${label} bottom <= ${viewport.height}`,
+      ).toBeLessThanOrEqual(viewport.height + 1);
+    }
+  }
+});
