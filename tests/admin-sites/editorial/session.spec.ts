@@ -54,7 +54,9 @@ test("from admin editor to legacy and illustrated articles", async ({ page, base
       await expect(page).toHaveURL(baseURL + "/admin");
       expect((await page.request.patch(path, { data, headers: { Origin: baseURL! } })).status()).toBe(403);
       await page.getByRole("button", { name: /Sửa Hành/ }).click();
-      await page.getByText("Thêm phần", { exact: false }).click();
+      await page.getByRole("button", { name: /Tiểu sử di tích/ }).click();
+      await expect(page.getByLabel("Tiêu đề phần")).toHaveValue("Tiểu sử di tích");
+      await expect(page.getByRole("button", { name: /Tiểu sử di tích/ })).toHaveCount(0);
       await page.getByLabel("Tiêu đề phần").fill("Đọc hình ảnh trong bài viết");
       await page.getByLabel("Nội dung phần").fill("Đoạn đầu của bài thử.\n\nĐoạn tiếp theo có ký tự <script> để kiểm tra văn bản.");
       const files = page.locator(".placement");

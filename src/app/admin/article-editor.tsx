@@ -9,6 +9,8 @@ type Props = {
 
 export function ArticleEditor({ article, media, points, update }: Props) {
   const { sections, placements } = article;
+  const biography = "Tiểu sử di tích";
+  const hasBiography = sections.some(s => s.heading.trim().normalize().toLowerCase() === biography.toLowerCase());
   function controls(group: keyof Article, index: number) {
     function move(offset: number) {
       const next = [...article[group]];
@@ -24,6 +26,9 @@ export function ArticleEditor({ article, media, points, update }: Props) {
   return <>
     <legend>Nội dung bài viết</legend>
     <p className="hint">Để một dòng trống giữa hai đoạn văn.</p>
+    {!hasBiography && <button type="button" onClick={() => update({ ...article,
+      sections: [{ id: crypto.randomUUID(), heading: biography, body: "" }, ...sections],
+    })}>＋ Tiểu sử di tích</button>}
     {sections.map((section, i) => {
       function edit(patch: Partial<typeof section>) {
         update({ ...article, sections: sections.map(s => s.id === section.id ? { ...s, ...patch } : s) });
