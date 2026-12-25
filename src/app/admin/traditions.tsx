@@ -13,7 +13,7 @@ type Row = { id: string; title: string; slug: string; updatedAt: string; deleted
 type Entry = Omit<Edition, "historicalProfiles"> & Row & { media: Media[]; historicalProfiles?: Edition["historicalProfiles"] | null };
 type Draft = Edition & Partial<Row> & { media: Media[] };
 
-function layout(draft: Draft, media = draft.media) {
+function layout(draft: Pick<Edition, "article" | "milestones"> & { media: Media[] }, media = draft.media) {
   return arrange(draft.article, media.filter(m => m.status === "READY"), draft.milestones);
 }
 

@@ -53,13 +53,20 @@ test("historicalProfiles DB/API contract: omission preserves, [] clears, null re
     await guard(db, testName);
     if (await db.traditionArticle.count()) throw Error("Cần DB test trống");
 
-    // 1. Explicit null is rejected with 400.
-    expect(() => editionInput(syntheticEdition("sample-a", { historicalProfiles: null }))).toThrowError(/null/i);
+    // 1. Explicit null is rejected with 400 VALIDATION_ERROR.
+    expect(() => editionInput(syntheticEdition("sample-a", { historicalProfiles: null }))).toThrow(
+      expect.objectContaining({
+        status: 400,
+        code: "VALIDATION_ERROR",
+        fields: expect.objectContaining({ historicalProfiles: expect.stringMatching(/null/i) }),
+      }),
+    );
 
-    // 2. Create two synthetic articles without historicalProfiles.
+    // 2. Create two synthetic articles without historicalProfiles; track each ID immediately for cleanup.
     const a = await publish(db, editionInput(syntheticEdition("sample-a")));
+    ids.push(a.id);
     const b = await publish(db, editionInput(syntheticEdition("sample-b")));
-    ids.push(a.id, b.id);
+    ids.push(b.id);
     expect(a.historicalProfiles).toBeNull();
 
     // 3. Create owned PENDING image, owned READY image, and foreign READY image.
@@ -138,9 +145,11 @@ test("historicalProfiles DB/API contract: omission preserves, [] clears, null re
   } finally {
     vi.unstubAllEnvs();
     try {
-      await guard(db, testName);
-      await db.siteMedia.deleteMany({ where: { traditionId: { in: ids } } });
-      await db.traditionArticle.deleteMany({ where: { id: { in: ids } } });
+      if (ids.length) {
+        await guard(db, testName);
+        await db.siteMedia.deleteMany({ where: { traditionId: { in: ids } } });
+        await db.traditionArticle.deleteMany({ where: { id: { in: ids } } });
+      }
     } finally {
       await db.$disconnect();
     }

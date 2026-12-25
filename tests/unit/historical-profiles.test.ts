@@ -66,12 +66,13 @@ test("editionInput omits historicalProfiles when absent, rejects explicit null (
   const parsed = editionInput(base);
   expect("historicalProfiles" in parsed).toBe(false);
 
-  expect(() => editionInput({ ...base, historicalProfiles: null })).toThrowError(/null/i);
-  try {
-    editionInput({ ...base, historicalProfiles: null });
-  } catch (error) {
-    expect(error).toMatchObject({ status: 400 });
-  }
+  expect(() => editionInput({ ...base, historicalProfiles: null })).toThrow(
+    expect.objectContaining({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      fields: expect.objectContaining({ historicalProfiles: expect.stringMatching(/null/i) }),
+    }),
+  );
 
   const cleared = editionInput({ ...base, historicalProfiles: [] });
   expect(cleared.historicalProfiles).toEqual([]);

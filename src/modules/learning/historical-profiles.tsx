@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { safeMedia } from "./catalog";
 import { safeSource } from "@/modules/sites/article";
 import type { HistoricalProfile, HistoricalProfileRole } from "@/modules/traditions/profiles";
@@ -47,8 +48,11 @@ export function HistoricalProfilesSection({
                       return (
                         <li className="profileCard" key={profile.id}>
                           {portrait && (
-                            <img
+                            <Image
+                              unoptimized
                               src={portrait.url}
+                              width={76}
+                              height={96}
                               alt={portrait.altText || profile.name}
                               loading="lazy"
                             />
