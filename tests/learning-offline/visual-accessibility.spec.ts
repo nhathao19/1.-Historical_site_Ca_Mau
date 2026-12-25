@@ -50,7 +50,7 @@ test.describe("public visual accessibility", () => {
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/tim-kiem");
-    await page.getByRole("searchbox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
+    await page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
     await page.getByRole("button", { name: "Tìm di tích" }).click();
     await expect(page.getByText(/2 di tích phù hợp/)).toBeVisible();
     for (const viewport of VIEWPORTS) {
@@ -103,13 +103,13 @@ test.describe("public visual accessibility", () => {
     });
     await focusByTab(page, mapLink);
     await expectVisibleOutline(mapLink);
-    const homeSearch = page.getByRole("searchbox", { name: "Tìm xã, phường" });
+    const homeSearch = page.getByRole("combobox", { name: "Tìm xã, phường" });
     await focusByTab(page, homeSearch);
     await expectVisibleOutline(homeSearch);
 
     await page.goto("/tim-kiem");
     await resetTabStart(page);
-    const searchbox = page.getByRole("searchbox", { name: "Tên di tích hoặc xã, phường" });
+    const searchbox = page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" });
     await focusByTab(page, searchbox);
     await expectVisibleOutline(searchbox);
 
@@ -129,11 +129,11 @@ test.describe("public visual accessibility", () => {
     await expectReducedMotion(
       page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Bản đồ di tích" }),
     );
-    await expectReducedMotion(page.getByRole("searchbox", { name: "Tìm xã, phường" }));
+    await expectReducedMotion(page.getByRole("combobox", { name: "Tìm xã, phường" }));
     await expectReducedMotion(page.getByRole("button", { name: "Làm mới dữ liệu" }));
 
     await page.goto("/tim-kiem");
-    await page.getByRole("searchbox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
+    await page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
     await page.getByRole("button", { name: "Tìm di tích" }).click();
     const result = page.getByRole("list", { name: "Kết quả tìm kiếm di tích" }).getByRole("link").first();
     await expect(result).toBeVisible();
@@ -165,15 +165,16 @@ test.describe("public visual accessibility", () => {
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/tim-kiem");
-    await expectDecorativeHero(page, "pattern", 1280);
-    await page.getByRole("searchbox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
+    await expect(page.getByRole("heading", { name: "Tìm kiếm Di tích & Bài viết" })).toBeVisible();
+    await expect(page.locator("main img")).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" }).fill("Di tích Giả");
     await page.getByRole("button", { name: "Tìm di tích" }).click();
     const results = page.getByRole("list", { name: "Kết quả tìm kiếm di tích" });
     await expect(results.getByRole("listitem")).toHaveCount(2);
     await expect(results.locator("img")).toHaveCount(0);
     await expect(results.locator("svg").first()).toBeVisible();
     await page.setViewportSize({ width: 320, height: 720 });
-    await expectDecorativeHero(page, "pattern", 320);
+    await expectNoHorizontalOverflow(page, "search hero 320px");
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/bo-suu-tap");

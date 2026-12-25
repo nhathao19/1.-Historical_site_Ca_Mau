@@ -1,19 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { BoundaryMap } from "./boundary-map";
 import { catalog, fold, Mismatch, Missing, read, type Catalog, type Commune, type SiteList } from "./catalog";
 import { Icon } from "./shell";
 import { Photo } from "./photo";
 import { hasTraditionReadings } from "./map-labels";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
+import { buildSuggestionOptions, SearchSuggestions, type SuggestionOption } from "./search-suggestions";
+import { isValidSuggestionQuery, safeSiteHref, useSiteSuggestions } from "./use-site-suggestions";
 import refreshStyles from "./explorer-refresh.module.css";
 
 const MAX_QUICK_PILLS = 6;
+const MAX_COMMUNE_SUGGESTIONS = 6;
 
 export function Explorer() {
+  const router = useRouter();
+  const listboxId = useId();
   const [data, setData] = useState<Catalog>();
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -22,6 +27,9 @@ export function Explorer() {
   const [attempt, setAttempt] = useState(0);
   const slug = useSearchParams().get("xa");
   const [query, setQuery] = useState("");
+  const [isComposing, setIsComposing] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
   const search = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);
   const status = useRef<HTMLElement>(null);
@@ -79,6 +87,13 @@ export function Explorer() {
 
   const current = data?.rows.find(row => row.slug === slug);
   const currentId = current?.id;
+  const trimmedQuery = query.trim();
+  const validSiteQuery = isValidSuggestionQuery(query);
+  const siteSuggestions = useSiteSuggestions({
+    query,
+    enabled: Boolean(data) && !current && suggestionsOpen,
+    isComposing,
+  });
 
   useEffect(() => {
     const intent = pendingFocus.current;
@@ -123,10 +138,82 @@ export function Explorer() {
     (a, b) => b.publishedSiteCount - a.publishedSiteCount || a.name.localeCompare(b.name, "vi"),
   );
   const filtered = sortedRows.filter(row => fold(row.name).includes(fold(query)));
+  const communeSuggestions = trimmedQuery.length > 0 ? filtered.slice(0, MAX_COMMUNE_SUGGESTIONS) : [];
+  const suggestionOptions = buildSuggestionOptions({
+    listboxId,
+    communes: communeSuggestions,
+    sites: validSiteQuery ? siteSuggestions.items : [],
+  });
+  const showDropdown =
+    suggestionsOpen &&
+    !current &&
+    trimmedQuery.length > 0 &&
+    (suggestionOptions.length > 0 || siteSuggestions.loading || Boolean(siteSuggestions.error) || validSiteQuery);
+  const activeOption =
+    showDropdown && activeSuggestionIndex >= 0 && activeSuggestionIndex < suggestionOptions.length
+      ? suggestionOptions[activeSuggestionIndex]
+      : undefined;
+
   // Real-data quick pills: communes with published sites (plus currently selected commune if not in list).
   const quickPills = sortedRows.filter(row => row.publishedSiteCount > 0).slice(0, MAX_QUICK_PILLS);
   if (current && !quickPills.some(row => row.id === current.id)) {
     quickPills.push(current);
+  }
+
+  function closeSuggestions() {
+    setSuggestionsOpen(false);
+    setActiveSuggestionIndex(-1);
+  }
+
+  function handleSelectSuggestion(option: SuggestionOption) {
+    closeSuggestions();
+    if (option.kind === "commune") {
+      choose(option.commune);
+      return;
+    }
+    router.push(safeSiteHref(option.site.slug));
+  }
+
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isComposing) return;
+    if (activeOption) {
+      handleSelectSuggestion(activeOption);
+      return;
+    }
+    closeSuggestions();
+    if (validSiteQuery) {
+      router.push("/tim-kiem?q=" + encodeURIComponent(trimmedQuery));
+    }
+  }
+
+  function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (isComposing || event.nativeEvent.isComposing) return;
+    if (event.key === "ArrowDown") {
+      if (!suggestionOptions.length) return;
+      event.preventDefault();
+      setSuggestionsOpen(true);
+      setActiveSuggestionIndex(prev => (prev + 1) % suggestionOptions.length);
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      if (!suggestionOptions.length) return;
+      event.preventDefault();
+      setSuggestionsOpen(true);
+      setActiveSuggestionIndex(prev => (prev <= 0 ? suggestionOptions.length - 1 : prev - 1));
+      return;
+    }
+    if (event.key === "Escape") {
+      if (suggestionsOpen || activeSuggestionIndex >= 0) {
+        event.preventDefault();
+        closeSuggestions();
+      }
+      return;
+    }
+    if (event.key === "Enter" && activeOption) {
+      event.preventDefault();
+      handleSelectSuggestion(activeOption);
+    }
   }
 
   function choose(row?: Commune) {
@@ -163,7 +250,7 @@ export function Explorer() {
       {/* Left Floating Panel: Search, Quick Ward Pills & Results */}
       <aside
         ref={panel}
-        className="panel lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded flex flex-col overflow-hidden min-w-0"
+        className="panel lg:col-span-4 relative z-20 bg-surface-container-lowest border border-outline-variant rounded flex flex-col overflow-visible min-w-0"
         aria-label={current?.name ?? "Danh sách xã, phường"}
         aria-busy={refreshing || undefined}
         tabIndex={-1}
@@ -221,28 +308,75 @@ export function Explorer() {
               </div>
             </div>
           ) : (
-            <label className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-primary">
-                Tìm kiếm xã, phường
-              </span>
-              <div className="relative flex items-center">
-                <span
-                  className="absolute left-3 text-on-surface-variant pointer-events-none inline-flex"
-                  aria-hidden="true"
-                >
-                  <Icon name="search" className="w-4 h-4" />
+            <form
+              role="search"
+              aria-label="Tìm xã, phường hoặc di tích"
+              onSubmit={handleSearchSubmit}
+              onBlur={e => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  closeSuggestions();
+                }
+              }}
+              className="flex flex-col gap-gutter-xs"
+            >
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-primary">
+                  Tìm kiếm xã, phường hoặc di tích
                 </span>
-                <input
-                  type="search"
-                  ref={search}
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Tìm xã, phường…"
-                  aria-label="Tìm xã, phường"
-                  className="w-full pl-10 pr-gutter-md py-gutter-sm bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant border border-outline-variant rounded font-body text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2"
-                />
-              </div>
-            </label>
+                <div className="relative flex items-center">
+                  <span
+                    className="absolute left-3 text-on-surface-variant pointer-events-none inline-flex"
+                    aria-hidden="true"
+                  >
+                    <Icon name="search" className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="search"
+                    role="combobox"
+                    ref={search}
+                    value={query}
+                    autoComplete="off"
+                    aria-autocomplete="list"
+                    aria-expanded={showDropdown}
+                    aria-controls={showDropdown ? listboxId : undefined}
+                    aria-activedescendant={activeOption?.id}
+                    aria-label="Tìm xã, phường"
+                    placeholder="Tìm xã, phường hoặc di tích…"
+                    onFocus={() => {
+                      if (trimmedQuery.length > 0) setSuggestionsOpen(true);
+                    }}
+                    onCompositionStart={() => setIsComposing(true)}
+                    onCompositionEnd={e => {
+                      setIsComposing(false);
+                      setQuery(e.currentTarget.value);
+                      setActiveSuggestionIndex(-1);
+                      setSuggestionsOpen(e.currentTarget.value.trim().length > 0);
+                    }}
+                    onChange={e => {
+                      const next = e.target.value;
+                      setQuery(next);
+                      setActiveSuggestionIndex(-1);
+                      setSuggestionsOpen(next.trim().length > 0);
+                    }}
+                    onKeyDown={handleSearchKeyDown}
+                    className="w-full pl-10 pr-gutter-md py-gutter-sm bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant border border-outline-variant rounded font-body text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2"
+                  />
+                  <SearchSuggestions
+                    listboxId={listboxId}
+                    open={showDropdown}
+                    label="Gợi ý xã, phường và di tích"
+                    options={suggestionOptions}
+                    activeIndex={activeSuggestionIndex}
+                    loading={validSiteQuery && siteSuggestions.loading}
+                    error={validSiteQuery ? siteSuggestions.error : ""}
+                    showEmpty={validSiteQuery && !siteSuggestions.loading && !siteSuggestions.error}
+                    emptyMessage="Không có gợi ý di tích. Nhấn Enter để tìm toàn tỉnh."
+                    onSelect={handleSelectSuggestion}
+                    onHover={setActiveSuggestionIndex}
+                  />
+                </div>
+              </label>
+            </form>
           )}
 
           <div className="flex flex-col gap-gutter-xs">
