@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { BoundaryMap } from "./boundary-map";
 import { catalog, fold, Mismatch, Missing, read, type Catalog, type Commune, type SiteList } from "./catalog";
 import { Icon } from "./shell";
@@ -567,6 +567,13 @@ function SitePanel({ row }: { row: Commune }) {
   const [phase, setPhase] = useState<"loading" | "done" | "error">("loading");
   const [errorText, setErrorText] = useState("");
   const feedback = useRef<HTMLDivElement>(null);
+  const pendingFeedbackFocusRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!pendingFeedbackFocusRef.current) return;
+    pendingFeedbackFocusRef.current = false;
+    feedback.current?.focus({ preventScroll: true });
+  }, [request, phase]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -695,10 +702,10 @@ function SitePanel({ row }: { row: Commune }) {
             type="button"
             className="action"
             onClick={() => {
+              pendingFeedbackFocusRef.current = true;
               setErrorText("");
               setPhase("loading");
               setRequest({ cursor: page?.nextCursor ?? "" });
-              feedback.current?.focus({ preventScroll: true });
             }}
           >
             {phase === "error" ? "Thử lại" : "Xem thêm"}
