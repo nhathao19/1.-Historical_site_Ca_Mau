@@ -88,6 +88,17 @@ test("admin historicalProfiles: open legacy article, add two groups, reorder, pe
       await polCard.getByLabel(/Mức độ xác minh/).selectOption("provisional");
       await polCard.getByLabel(/Nguồn HTTPS bắt buộc/).fill("https://example.org/b");
 
+      // Cancelling logout while draft is dirty must keep editor and unsaved changes intact.
+      let logoutMessage = "";
+      page.once("dialog", dialog => {
+        logoutMessage = dialog.message();
+        dialog.dismiss();
+      });
+      await page.getByRole("button", { name: "Đăng xuất" }).click();
+      expect(logoutMessage).toContain("chuyên đề");
+      await expect(page).toHaveURL(baseURL + "/admin?tab=traditions");
+      await expect(polCard.getByLabel(/Tên hiển thị/)).toHaveValue("Nhân vật lịch sử mẫu B");
+
       await page.getByRole("button", { name: "Lưu chuyên đề" }).click();
       await expect(page.getByText("Đã lưu chuyên đề.")).toBeVisible();
 

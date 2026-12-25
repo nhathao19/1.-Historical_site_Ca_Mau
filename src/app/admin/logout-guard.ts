@@ -12,7 +12,7 @@ export const LOGOUT_BUSY_MESSAGE =
   "Đang lưu hoặc tải tư liệu lên. Vui lòng chờ hoàn tất trước khi đăng xuất.";
 
 export const LOGOUT_DISCARD_MESSAGE =
-  "Bạn có thay đổi chưa lưu của di tích hoặc tư liệu. Đăng xuất sẽ làm mất các thay đổi này. Tiếp tục đăng xuất?";
+  "Bạn có thay đổi chưa lưu của di tích, chuyên đề hoặc tư liệu. Đăng xuất sẽ làm mất các thay đổi này. Tiếp tục đăng xuất?";
 
 const CLEAN_STATE: LogoutGuardState = {
   dirty: false,
