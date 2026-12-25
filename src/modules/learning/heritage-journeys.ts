@@ -348,7 +348,7 @@ export type PresentationKeyAction =
   | { type: "exit" }
   | null;
 
-type KeyboardTargetLike = {
+export type KeyboardTargetLike = {
   tagName?: string;
   isContentEditable?: boolean;
   getAttribute?: (name: string) => string | null;
@@ -356,7 +356,7 @@ type KeyboardTargetLike = {
 
 const IGNORED_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "SUMMARY"]);
 
-export function shouldHandlePresentationKey(target: EventTarget | null): boolean {
+export function shouldHandlePresentationKey(target: EventTarget | KeyboardTargetLike): boolean {
   if (!target || typeof target !== "object") return true;
   const el = target as KeyboardTargetLike;
   if (el?.isContentEditable) return false;

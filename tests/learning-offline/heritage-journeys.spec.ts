@@ -207,6 +207,8 @@ test("A-20.2 validates invalid journey param, supports keyboard controls, and fa
   const siteTheme = await page.evaluate(() => document.documentElement.dataset.theme ?? "light");
   expect(siteTheme).toBe("light");
 
+  // Escape exits presentation even when a control button is focused.
+  await page.getByRole("button", { name: "Sau →" }).focus();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Chế độ trình chiếu di sản" })).toBeVisible();
 });

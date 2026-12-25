@@ -18,6 +18,7 @@ import {
   resolveJourneyStops,
   shouldHandlePresentationKey,
   validatePresentationParams,
+  type PresentationDeck,
 } from "./heritage-journeys";
 import { Photo } from "./photo";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
@@ -26,31 +27,242 @@ import styles from "./presentation-mode.module.css";
 
 type Phase = "loading" | "done" | "error";
 
+function PresentationStage({
+  deck,
+  onExit,
+}: {
+  deck: PresentationDeck;
+  onExit: () => void;
+}) {
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenNotice, setFullscreenNotice] = useState("");
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  const totalSlides = deck.slides.length;
+  const safeIndex = clampJourneyIndex(slideIndex, totalSlides);
+  const currentSlide = deck.slides[safeIndex];
+  const sourceHost = formatSourceCitation(currentSlide.source ?? currentSlide.themeSource);
+  const detailHref = "/di-tich/" + encodeURIComponent(currentSlide.slug);
+  const progressPercent = Math.round(((safeIndex + 1) / totalSlides) * 100);
+
+  const exitFullscreenSafely = useCallback(async () => {
+    if (typeof document === "undefined") return;
+    try {
+      if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen exit rejections.
+    }
+  }, []);
+
+  const handleExit = useCallback(() => {
+    void exitFullscreenSafely();
+    onExit();
+  }, [exitFullscreenSafely, onExit]);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    setFullscreenNotice("");
+    if (typeof document === "undefined") return;
+    if (document.fullscreenElement) {
+      await exitFullscreenSafely();
+      return;
+    }
+    const el = stageRef.current;
+    if (!isFullscreenSupported(document, el) || !el) {
+      setFullscreenNotice(
+        "Trình duyệt không hỗ trợ chế độ toàn màn hình. Bạn vẫn có thể điều khiển trình chiếu bình thường.",
+      );
+      return;
+    }
+    try {
+      await el.requestFullscreen();
+    } catch {
+      setFullscreenNotice(
+        "Không thể bật chế độ toàn màn hình (đã bị từ chối hoặc không khả dụng). Bạn vẫn có thể dùng nút Trước/Sau và bàn phím bình thường.",
+      );
+    }
+  }, [exitFullscreenSafely]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === stageRef.current && Boolean(stageRef.current));
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
+  // Keyboard shortcuts strictly scoped to active presentation mode.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const action = getPresentationKeyAction(event.key);
+      if (!action) return;
+      // Allow Escape to exit even when focus is on a control button, while never
+      // hijacking navigation keys (Space/Arrows/Home/End) or Enter from focused controls.
+      if (action.type === "exit") {
+        event.preventDefault();
+        handleExit();
+        return;
+      }
+      if (!shouldHandlePresentationKey(event.target)) return;
+      event.preventDefault();
+      setSlideIndex(prev => applyPresentationAction(action, prev, totalSlides));
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [totalSlides, handleExit]);
+
+  return (
+    <div
+      ref={stageRef}
+      className={styles.stage}
+      role="region"
+      aria-roledescription="trình chiếu"
+      aria-label={`Trình chiếu: ${deck.title}`}
+    >
+      <div className={styles.stageTopBar}>
+        <div className={styles.stageMeta}>
+          <span className={styles.stageDeckBadge}>
+            {deck.isJourney ? "Hành trình học tập ảo" : "Bộ sưu tập công khai"}
+          </span>
+          <span className={styles.stageDeckTitle}>{deck.title}</span>
+        </div>
+
+        <div className={styles.stageTopActions}>
+          <span className={styles.slideCounter} aria-live="polite">
+            Slide {safeIndex + 1} / {totalSlides}
+          </span>
+          <button
+            type="button"
+            className={styles.stageControlBtn}
+            onClick={handleToggleFullscreen}
+          >
+            {isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
+          </button>
+          <button
+            type="button"
+            className={styles.stageExitBtn}
+            onClick={handleExit}
+          >
+            Thoát (Esc)
+          </button>
+        </div>
+      </div>
+
+      {fullscreenNotice && (
+        <div role="status" className={styles.fullscreenNotice}>
+          {fullscreenNotice}
+        </div>
+      )}
+
+      <div className={styles.slideCanvas}>
+        <article className={styles.slideCard} aria-label={`Slide ${safeIndex + 1}: ${currentSlide.name}`}>
+          <div className={styles.slideMedia}>
+            <Photo
+              url={currentSlide.coverImageUrl}
+              alt={currentSlide.name}
+              eager
+            />
+          </div>
+
+          <div className={styles.slideContent}>
+            <div className={styles.slideBadges}>
+              <span className={styles.slideThemeBadge}>{currentSlide.themeLabel}</span>
+              <span className={styles.slideRankBadge}>{currentSlide.rankLabel}</span>
+            </div>
+
+            <h1 className={styles.slideTitle}>{currentSlide.name}</h1>
+
+            <p className={styles.slideCommune}>
+              <Icon name="pin" className={styles.slidePinIcon} />
+              <span>{currentSlide.commune.name}</span>
+            </p>
+
+            {currentSlide.introduction ? (
+              <p className={styles.slideSummary}>{currentSlide.introduction}</p>
+            ) : (
+              <p className={styles.slideSummaryMuted}>
+                Chưa có đoạn tóm tắt ngắn cho di tích này trong dữ liệu công khai hiện tại.
+              </p>
+            )}
+
+            <div className={styles.slideFooterInfo}>
+              {currentSlide.rankNote && (
+                <p className={styles.slideNote}>{currentSlide.rankNote}</p>
+              )}
+              <p className={styles.slideSource}>
+                Nguồn công khai:{" "}
+                <span>{sourceHost ?? "Chưa gắn nguồn tham chiếu ngoài"}</span>
+              </p>
+              <div className={styles.slideInternalLinks}>
+                <Link className={styles.stageLinkBtn} href={detailHref}>
+                  Đọc hồ sơ chi tiết
+                </Link>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div className={styles.stageBottomBar}>
+        <div className={styles.stageNavGroup}>
+          <button
+            type="button"
+            className={styles.stageNavBtn}
+            disabled={safeIndex <= 0}
+            onClick={() => setSlideIndex(prev => clampJourneyIndex(prev - 1, totalSlides))}
+          >
+            ← Trước
+          </button>
+          <button
+            type="button"
+            className={styles.stageNavBtnPrimary}
+            disabled={safeIndex >= totalSlides - 1}
+            onClick={() => setSlideIndex(prev => clampJourneyIndex(prev + 1, totalSlides))}
+          >
+            Sau →
+          </button>
+        </div>
+
+        <div className={styles.stageProgressWrap}>
+          <div
+            className={styles.stageProgressTrack}
+            role="progressbar"
+            aria-label="Tiến độ trình chiếu"
+            aria-valuemin={1}
+            aria-valuemax={totalSlides}
+            aria-valuenow={safeIndex + 1}
+          >
+            <div
+              className={styles.stageProgressFill}
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className={styles.keyboardHint}>
+            ← / → / Space: chuyển · Home / End · Esc: thoát
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PresentationMode() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Derive selected deck and invalid flag directly from URL params so back/forward works cleanly
+  // without synchronous setState inside effects.
   const paramResult = useMemo(() => validatePresentationParams(searchParams), [searchParams]);
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [errorText, setErrorText] = useState("");
   const [items, setItems] = useState<HeritageCollectionItem[]>([]);
-  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(paramResult.deckId);
-  const [invalidParamNotice, setInvalidParamNotice] = useState<boolean>(paramResult.invalid);
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [fullscreenNotice, setFullscreenNotice] = useState("");
 
   const controllerRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
-  const stageRef = useRef<HTMLDivElement>(null);
-
-  // Keep local state synchronized when URL query parameter changes.
-  useEffect(() => {
-    setSelectedDeckId(paramResult.deckId);
-    setInvalidParamNotice(paramResult.invalid);
-    setSlideIndex(0);
-    setFullscreenNotice("");
-  }, [paramResult.deckId, paramResult.invalid]);
 
   const loadData = useCallback(() => {
     controllerRef.current?.abort();
@@ -108,236 +320,29 @@ export function PresentationMode() {
 
   const itemsBySlug = useMemo(() => indexCollectionsBySlug(items), [items]);
   const activeDeck = useMemo(
-    () => (phase === "done" ? buildPresentationDeck(items, selectedDeckId) : null),
-    [phase, items, selectedDeckId],
+    () => (phase === "done" ? buildPresentationDeck(items, paramResult.deckId) : null),
+    [phase, items, paramResult.deckId],
   );
-  const totalSlides = activeDeck?.slides.length ?? 0;
-  const safeIndex = clampJourneyIndex(slideIndex, totalSlides);
-  const isPresenting = Boolean(activeDeck && totalSlides > 0);
-
-  const exitFullscreenSafely = useCallback(async () => {
-    if (typeof document === "undefined") return;
-    try {
-      if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen exit rejections.
-    }
-  }, []);
 
   const handleExitPresentation = useCallback(() => {
-    void exitFullscreenSafely();
-    setFullscreenNotice("");
-    setSelectedDeckId(null);
-    setSlideIndex(0);
-    setInvalidParamNotice(false);
     router.replace("/trinh-chieu", { scroll: false });
-  }, [exitFullscreenSafely, router]);
-
-  const handleToggleFullscreen = useCallback(async () => {
-    setFullscreenNotice("");
-    if (typeof document === "undefined") return;
-    if (document.fullscreenElement) {
-      await exitFullscreenSafely();
-      return;
-    }
-    const el = stageRef.current;
-    if (!isFullscreenSupported(document, el) || !el) {
-      setFullscreenNotice(
-        "Trình duyệt không hỗ trợ chế độ toàn màn hình. Bạn vẫn có thể điều khiển trình chiếu bình thường.",
-      );
-      return;
-    }
-    try {
-      await el.requestFullscreen();
-    } catch {
-      setFullscreenNotice(
-        "Không thể bật chế độ toàn màn hình (đã bị từ chối hoặc không khả dụng). Bạn vẫn có thể dùng nút Trước/Sau và bàn phím bình thường.",
-      );
-    }
-  }, [exitFullscreenSafely]);
-
-  // Track browser fullscreen changes accurately.
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const onFullscreenChange = () => {
-      setIsFullscreen(document.fullscreenElement === stageRef.current && Boolean(stageRef.current));
-    };
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
-  }, []);
-
-  // Keyboard shortcuts strictly scoped to active presentation mode.
-  useEffect(() => {
-    if (!isPresenting) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (!shouldHandlePresentationKey(event.target)) return;
-      const action = getPresentationKeyAction(event.key);
-      if (!action) return;
-      event.preventDefault();
-      if (action.type === "exit") {
-        handleExitPresentation();
-        return;
-      }
-      setSlideIndex(prev => applyPresentationAction(action, prev, totalSlides));
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isPresenting, totalSlides, handleExitPresentation]);
+  }, [router]);
 
   function handleSelectDeck(deckId: string) {
-    setInvalidParamNotice(false);
-    setFullscreenNotice("");
-    setSlideIndex(0);
-    setSelectedDeckId(deckId);
-    router.replace(`/trinh-chieu?journey=${encodeURIComponent(deckId)}`, { scroll: false });
+    router.push(`/trinh-chieu?journey=${encodeURIComponent(deckId)}`, { scroll: false });
   }
 
   function handleBackToJourneys() {
-    void exitFullscreenSafely();
     router.push("/hanh-trinh");
   }
 
-  if (isPresenting && activeDeck) {
-    const currentSlide = activeDeck.slides[safeIndex];
-    const sourceHost = formatSourceCitation(currentSlide.source ?? currentSlide.themeSource);
-    const detailHref = "/di-tich/" + encodeURIComponent(currentSlide.slug);
-    const progressPercent = Math.round(((safeIndex + 1) / totalSlides) * 100);
-
+  if (activeDeck && activeDeck.slides.length > 0) {
     return (
-      <div
-        ref={stageRef}
-        className={styles.stage}
-        role="region"
-        aria-roledescription="trình chiếu"
-        aria-label={`Trình chiếu: ${activeDeck.title}`}
-      >
-        <div className={styles.stageTopBar}>
-          <div className={styles.stageMeta}>
-            <span className={styles.stageDeckBadge}>
-              {activeDeck.isJourney ? "Hành trình học tập ảo" : "Bộ sưu tập công khai"}
-            </span>
-            <span className={styles.stageDeckTitle}>{activeDeck.title}</span>
-          </div>
-
-          <div className={styles.stageTopActions}>
-            <span className={styles.slideCounter} aria-live="polite">
-              Slide {safeIndex + 1} / {totalSlides}
-            </span>
-            <button
-              type="button"
-              className={styles.stageControlBtn}
-              onClick={handleToggleFullscreen}
-            >
-              {isFullscreen ? "Thu nhỏ" : "Toàn màn hình"}
-            </button>
-            <button
-              type="button"
-              className={styles.stageExitBtn}
-              onClick={handleExitPresentation}
-            >
-              Thoát (Esc)
-            </button>
-          </div>
-        </div>
-
-        {fullscreenNotice && (
-          <div role="status" className={styles.fullscreenNotice}>
-            {fullscreenNotice}
-          </div>
-        )}
-
-        <div className={styles.slideCanvas}>
-          <article className={styles.slideCard} aria-label={`Slide ${safeIndex + 1}: ${currentSlide.name}`}>
-            <div className={styles.slideMedia}>
-              <Photo
-                url={currentSlide.coverImageUrl}
-                alt={currentSlide.name}
-                eager
-              />
-            </div>
-
-            <div className={styles.slideContent}>
-              <div className={styles.slideBadges}>
-                <span className={styles.slideThemeBadge}>{currentSlide.themeLabel}</span>
-                <span className={styles.slideRankBadge}>{currentSlide.rankLabel}</span>
-              </div>
-
-              <h1 className={styles.slideTitle}>{currentSlide.name}</h1>
-
-              <p className={styles.slideCommune}>
-                <Icon name="pin" className={styles.slidePinIcon} />
-                <span>{currentSlide.commune.name}</span>
-              </p>
-
-              {currentSlide.introduction ? (
-                <p className={styles.slideSummary}>{currentSlide.introduction}</p>
-              ) : (
-                <p className={styles.slideSummaryMuted}>
-                  Chưa có đoạn tóm tắt ngắn cho di tích này trong dữ liệu công khai hiện tại.
-                </p>
-              )}
-
-              <div className={styles.slideFooterInfo}>
-                {currentSlide.rankNote && (
-                  <p className={styles.slideNote}>{currentSlide.rankNote}</p>
-                )}
-                <p className={styles.slideSource}>
-                  Nguồn công khai:{" "}
-                  <span>{sourceHost ?? "Chưa gắn nguồn tham chiếu ngoài"}</span>
-                </p>
-                <div className={styles.slideInternalLinks}>
-                  <Link className={styles.stageLinkBtn} href={detailHref}>
-                    Đọc hồ sơ chi tiết
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <div className={styles.stageBottomBar}>
-          <div className={styles.stageNavGroup}>
-            <button
-              type="button"
-              className={styles.stageNavBtn}
-              disabled={safeIndex <= 0}
-              onClick={() => setSlideIndex(prev => clampJourneyIndex(prev - 1, totalSlides))}
-            >
-              ← Trước
-            </button>
-            <button
-              type="button"
-              className={styles.stageNavBtnPrimary}
-              disabled={safeIndex >= totalSlides - 1}
-              onClick={() => setSlideIndex(prev => clampJourneyIndex(prev + 1, totalSlides))}
-            >
-              Sau →
-            </button>
-          </div>
-
-          <div className={styles.stageProgressWrap}>
-            <div
-              className={styles.stageProgressTrack}
-              role="progressbar"
-              aria-label="Tiến độ trình chiếu"
-              aria-valuemin={1}
-              aria-valuemax={totalSlides}
-              aria-valuenow={safeIndex + 1}
-            >
-              <div
-                className={styles.stageProgressFill}
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <span className={styles.keyboardHint}>
-              ← / → / Space: chuyển · Home / End · Esc: thoát
-            </span>
-          </div>
-        </div>
-      </div>
+      <PresentationStage
+        key={activeDeck.id}
+        deck={activeDeck}
+        onExit={handleExitPresentation}
+      />
     );
   }
 
@@ -365,7 +370,7 @@ export function PresentationMode() {
         </div>
       </section>
 
-      {invalidParamNotice && (
+      {paramResult.invalid && (
         <div role="status" className={styles.warningNotice}>
           Mã hành trình trên liên kết không hợp lệ hoặc không tồn tại. Vui lòng chọn một bộ trình chiếu hợp lệ bên dưới.
         </div>

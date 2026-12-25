@@ -295,16 +295,16 @@ describe("Presentation keyboard, source citation, and fullscreen helpers", () =>
   });
 
   test("ignores keyboard shortcuts when focus is inside interactive elements", () => {
-    expect(shouldHandlePresentationKey({ tagName: "BUTTON" } as EventTarget)).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "INPUT" } as EventTarget)).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "TEXTAREA" } as EventTarget)).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "SELECT" } as EventTarget)).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "A" } as EventTarget)).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "DIV", isContentEditable: true } as EventTarget)).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "BUTTON" })).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "INPUT" })).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "TEXTAREA" })).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "SELECT" })).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "A" })).toBe(false);
+    expect(shouldHandlePresentationKey({ tagName: "DIV", isContentEditable: true })).toBe(false);
     expect(
-      shouldHandlePresentationKey({ tagName: "DIV", getAttribute: () => "button" } as unknown as EventTarget),
+      shouldHandlePresentationKey({ tagName: "DIV", getAttribute: () => "button" }),
     ).toBe(false);
-    expect(shouldHandlePresentationKey({ tagName: "DIV" } as EventTarget)).toBe(true);
+    expect(shouldHandlePresentationKey({ tagName: "DIV" })).toBe(true);
     expect(shouldHandlePresentationKey(null)).toBe(true);
   });
 
@@ -326,7 +326,7 @@ describe("Presentation keyboard, source citation, and fullscreen helpers", () =>
 describe("A-20 source, safety, nav, and stylesheet checks", () => {
   const journeyCss = readFileSync("src/modules/learning/heritage-journeys.module.css", "utf8");
   const presentationCss = readFileSync("src/modules/learning/presentation-mode.module.css", "utf8");
-  const journeyTsx = readFileSync("src/modules/learning/heritage-journeys.tsx", "utf8");
+  const journeyTsx = readFileSync("src/modules/learning/heritage-journeys-view.tsx", "utf8");
   const presentationTsx = readFileSync("src/modules/learning/presentation-mode.tsx", "utf8");
   const extraNavTsx = readFileSync("src/modules/learning/extra-nav-links.tsx", "utf8");
   const shellTsx = readFileSync("src/modules/learning/shell.tsx", "utf8");
@@ -350,6 +350,7 @@ describe("A-20 source, safety, nav, and stylesheet checks", () => {
     }
     expect(presentationTsx).toContain("shouldHandlePresentationKey");
     expect(presentationTsx).toContain("isFullscreenSupported");
+    expect(presentationTsx).not.toMatch(/eslint-disable/i);
     expect(journeyTsx).toContain("hành trình học tập ảo");
   });
 

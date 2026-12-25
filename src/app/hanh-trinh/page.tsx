@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { HeritageJourneys } from "@/modules/learning/heritage-journeys";
+import { HeritageJourneys } from "@/modules/learning/heritage-journeys-view";
 import { Shell } from "@/modules/learning/shell";
 import styles from "@/modules/learning/heritage-journeys.module.css";
 
