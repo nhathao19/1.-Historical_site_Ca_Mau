@@ -21,10 +21,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </svg>
         <span>Di tích lịch sử Cà Mau</span><h1>Quản trị</h1>
       </div>
-      <Link href={traditions ? "/admin" : "/admin?tab=traditions"}>{traditions ? "Quản lý di tích" : "Chuyên đề truyền thống"}</Link>
       <Link href="/" target="_blank" rel="noopener noreferrer">Xem trang công khai ↗</Link>
       <AuthForm operation="logout" expiresAt={session.expiresAt.getTime()} />
     </div></header>
-    <main id="workspace" className="wrap">{traditions ? <Traditions/> : <Dashboard/>}</main>
+    <div className="wrap officeLayout">
+      <nav aria-label="Điều hướng quản trị" className="officeNav">
+        {traditions ? <Link href="/admin">Quản lý di tích</Link> :
+          <span aria-current="page">Quản lý di tích</span>}
+        {traditions ? <span aria-current="page">Chuyên đề truyền thống</span> :
+          <Link href="/admin?tab=traditions">Chuyên đề truyền thống</Link>}
+      </nav>
+      <main id="workspace">{traditions ? <Traditions/> : <Dashboard/>}</main>
+    </div>
   </div>;
 }

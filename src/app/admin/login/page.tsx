@@ -16,10 +16,12 @@ export default async function LoginPage() {
           </svg>
           <span>Di tích lịch sử <b>Cà Mau</b></span>
         </div>
-        <h1>Đăng nhập</h1>
-        <p>Dành cho quản trị viên hệ thống.</p>
-        <AuthForm operation="login" />
-        <Link className={styles.back} href="/">← &nbsp;Về trang chủ</Link>
+        <div className={styles.credentials}>
+          <h1>Đăng nhập</h1>
+          <p>Dành cho quản trị viên hệ thống.</p>
+          <AuthForm operation="login" />
+          <Link className={styles.back} href="/">← &nbsp;Về trang chủ</Link>
+        </div>
       </div>
     </main>
   );

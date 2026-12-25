@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // No fixture, DB query or credential lookup performed by these browser checks.
 test("public, server redirect and anonymous session", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Khám phá di tích Cà Mau" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Khám phá di sản Cà Mau" })).toBeVisible();
   const redirect = await request.get("/admin", { maxRedirects: 0 });
   expect(redirect.status()).toBe(307);
   expect(redirect.headers().location).toBe("/admin/login");
