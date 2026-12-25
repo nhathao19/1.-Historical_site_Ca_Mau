@@ -10,7 +10,7 @@ import { MediaPanel } from "./media-panel";
 
 const endpoint = "/api/admin/traditions";
 type Row = { id: string; title: string; slug: string; updatedAt: string; deletedAt: string | null };
-type Entry = Edition & Row & { media: Media[] };
+type Entry = Omit<Edition, "historicalProfiles"> & Row & { media: Media[]; historicalProfiles?: Edition["historicalProfiles"] | null };
 type Draft = Edition & Partial<Row> & { media: Media[] };
 
 function layout(draft: Draft, media = draft.media) {
@@ -57,7 +57,8 @@ export function Traditions() {
     reset(); lock(true);
     try {
       const { body: { data } } = await api<{ data: Entry }>(endpoint + "/" + row.id);
-      setDraft({ ...data, article: layout(data) });
+      setDraft({ ...data, historicalProfiles: Array.isArray(data.historicalProfiles) ? data.historicalProfiles : undefined,
+        article: layout(data) });
     } catch (e) { fail(message(e)); }
     finally { lock(false); }
   }
@@ -86,13 +87,14 @@ export function Traditions() {
       sources: sources.map(s => s.trim()).filter(Boolean),
       milestones,
       article: layout(draft),
-      ...(historicalProfiles !== undefined ? { historicalProfiles } : {}),
+      ...(Array.isArray(historicalProfiles) ? { historicalProfiles } : {}),
     };
     lock(true); fail(""); notify("");
     try {
       const { body: { data } } = await api<{ data: Entry }>(endpoint + (id ? "/" + id : ""),
         id ? "PATCH" : "POST", { edition, version: updatedAt });
-      setDraft({ ...data, article: layout(data) }); mark(false); notify("Đã lưu chuyên đề.");
+      setDraft({ ...data, historicalProfiles: Array.isArray(data.historicalProfiles) ? data.historicalProfiles : undefined,
+        article: layout(data) }); mark(false); notify("Đã lưu chuyên đề.");
     } catch (e) { fail(message(e)); }
     finally { lock(false); }
   }

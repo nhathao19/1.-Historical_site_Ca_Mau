@@ -15,7 +15,11 @@ const roleLabels: Record<HistoricalProfileRole, string> = {
 
 function normalizeOrder(items: HistoricalProfile[]): HistoricalProfile[] {
   const counts: Record<HistoricalProfileRole, number> = { COMMAND: 0, POLITICAL: 0 };
-  return items.map(item => ({
+  const ordered = [
+    ...items.filter(p => p.role === "COMMAND").sort((a, b) => a.sortOrder - b.sortOrder),
+    ...items.filter(p => p.role === "POLITICAL").sort((a, b) => a.sortOrder - b.sortOrder),
+  ];
+  return ordered.map(item => ({
     ...item,
     sortOrder: counts[item.role]++,
   }));
@@ -34,9 +38,10 @@ export function HistoricalProfilesEditor({
 
   function add(role: HistoricalProfileRole) {
     if (profiles.length >= maxHistoricalProfiles) return;
-    const sortOrder = profiles.filter(p => p.role === role).length;
+    const normalized = normalizeOrder(profiles);
+    const sortOrder = normalized.filter(p => p.role === role).length;
     update([
-      ...profiles,
+      ...normalized,
       {
         id: crypto.randomUUID(),
         role,

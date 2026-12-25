@@ -23,8 +23,12 @@ export function editionInput(input: unknown): Edition {
   });
   const edition: Edition = { slug, title, lead, article, sources, milestones: points.sort((a,b) => a.sortOrder - b.sortOrder) };
   // Preserve backward compatibility with A-12.3/originals: omit field when not provided.
+  // Explicit null is rejected (400); pass [] to intentionally clear.
   if (Object.hasOwn(raw, "historicalProfiles") && raw.historicalProfiles !== undefined) {
-    edition.historicalProfiles = raw.historicalProfiles === null ? null : historicalProfilesInput(raw.historicalProfiles);
+    if (raw.historicalProfiles === null) {
+      invalid("historicalProfiles", "Không nhận null; bỏ trường để giữ nguyên hoặc gửi [] để xóa.");
+    }
+    edition.historicalProfiles = historicalProfilesInput(raw.historicalProfiles);
   }
   return edition;
 }

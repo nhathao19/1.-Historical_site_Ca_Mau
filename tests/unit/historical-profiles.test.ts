@@ -61,10 +61,17 @@ test("rejects unsafe source URLs, arbitrary portrait URLs, and extra personal fi
   expect(() => historicalProfilesInput([{ ...sample({}, 1), email: "a@example.org" }])).toThrow();
 });
 
-test("editionInput omits historicalProfiles when absent for A-12.3 compatibility and accepts empty array to clear", () => {
+test("editionInput omits historicalProfiles when absent, rejects explicit null (400), and accepts [] to clear", () => {
   const base = originals[0];
   const parsed = editionInput(base);
   expect("historicalProfiles" in parsed).toBe(false);
+
+  expect(() => editionInput({ ...base, historicalProfiles: null })).toThrowError(/null/i);
+  try {
+    editionInput({ ...base, historicalProfiles: null });
+  } catch (error) {
+    expect(error).toMatchObject({ status: 400 });
+  }
 
   const cleared = editionInput({ ...base, historicalProfiles: [] });
   expect(cleared.historicalProfiles).toEqual([]);

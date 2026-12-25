@@ -63,21 +63,21 @@ export async function publishIn(tx: Prisma.TransactionClient, data: Edition, cur
     p.mediaId && !ready.some(m => m.id === p.mediaId && m.mediaType === "IMAGE"))) {
     invalid("historicalProfiles", "Ảnh chân dung chưa sẵn sàng, sai định dạng hoặc khác chủ sở hữu.");
   }
-  const writeData: Record<string, unknown> = {
+  const payload: Prisma.TraditionArticleCreateInput & { historicalProfiles?: Prisma.InputJsonValue } = {
     slug: data.slug,
     title: data.title,
     lead: data.lead,
     sources: data.sources,
     article: data.article,
     milestones: data.milestones,
+    ...(data.historicalProfiles !== undefined
+      ? { historicalProfiles: data.historicalProfiles as Prisma.InputJsonValue }
+      : {}),
   };
   // Omitting historicalProfiles on PATCH preserves the existing database value; [] intentionally clears it.
-  if (data.historicalProfiles !== undefined) {
-    writeData.historicalProfiles = data.historicalProfiles;
-  }
   const saved = current
-    ? await tx.traditionArticle.update({ where: { id: current.id }, data: writeData as Prisma.TraditionArticleUpdateInput, include })
-    : await tx.traditionArticle.create({ data: writeData as Prisma.TraditionArticleCreateInput, include });
+    ? await tx.traditionArticle.update({ where: { id: current.id }, data: payload, include })
+    : await tx.traditionArticle.create({ data: payload, include });
   return format(saved);
 }
 

@@ -5,7 +5,7 @@ import type { HistoricalProfile } from "./profiles";
 export type Edition = {
   slug: string; title: string; lead: string; sources: string[];
   article: Article; milestones: Site["milestones"];
-  historicalProfiles?: HistoricalProfile[] | null;
+  historicalProfiles?: HistoricalProfile[];
 };
 
 function key(n: number) {
