@@ -105,12 +105,22 @@ test("4th Shell nav navigates to /bo-suu-tap and sets aria-current strictly on B
   );
 
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+  const mobileMenuBtn = page.getByRole("button", { name: "Mở menu điều hướng" });
+  const isMobile = await mobileMenuBtn.isVisible();
+  if (isMobile) {
+    await mobileMenuBtn.click();
+  }
+  const nav = page.getByRole("navigation", {
+    name: isMobile ? "Điều hướng di động" : "Điều hướng chính",
+  });
   const collectionsLink = nav.getByRole("link", { name: "Bộ sưu tập" });
   await expect(collectionsLink).toBeVisible();
   await collectionsLink.click();
 
   await expect(page).toHaveURL(/\/bo-suu-tap$/);
+  if (isMobile) {
+    await mobileMenuBtn.click();
+  }
   await expect(nav.getByRole("link", { name: "Bộ sưu tập" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -264,4 +274,107 @@ test("no horizontal overflow at 390px and 320px viewports", async ({ page }) => 
       `collections overflow at ${width}px`,
     ).toBe(true);
   }
+});
+
+const TINY_PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+test("hero renders verified cover photo with Nguồn tư liệu caption and single site tab stop", async ({
+  page,
+}) => {
+  const validPhotoUrl = "https://media.example.invalid/special-cover.png";
+  await page.route(`${validPhotoUrl}`, route =>
+    route.fulfill({
+      status: 200,
+      contentType: "image/png",
+      body: Buffer.from(TINY_PNG_BASE64, "base64"),
+    }),
+  );
+  await page.route(`${OFFLINE_ORIGIN}/api/heritage-collections*`, route => {
+    const base = filterPayload(route.request().url());
+    const items = base.items.map(item =>
+      item.slug === "ben-vam-lung-mock" ? { ...item, coverImageUrl: validPhotoUrl } : item,
+    );
+    return route.fulfill({ json: { ...base, items } });
+  });
+
+  await page.goto("/bo-suu-tap");
+  const hero = page.locator(".collectionHero");
+  const heroFigure = hero.getByRole("figure", { name: "Di tích nổi bật Di tích Mẫu Đặc biệt" });
+  await expect(heroFigure).toBeVisible();
+
+  const heroImg = heroFigure.getByRole("img", {
+    name: "Ảnh bìa di tích Di tích Mẫu Đặc biệt (Xã Nam)",
+  });
+  await expect(heroImg).toBeVisible();
+  await expect.poll(() => heroImg.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(1);
+
+  await expect(heroFigure.getByText("Nguồn tư liệu: example.gov.vn ↗")).toBeVisible();
+  await expect(heroFigure.locator('a[href="/di-tich/ben-vam-lung-mock"]')).toHaveCount(1);
+  await expect(heroFigure.locator('a[href="https://example.gov.vn/special"]')).toHaveAttribute(
+    "rel",
+    "noopener noreferrer",
+  );
+  await expect(hero.locator(".heroPattern")).toHaveCount(0);
+});
+
+test("hero falls back to pattern when no displayed item has a valid cover photo", async ({
+  page,
+}) => {
+  await page.route(`${OFFLINE_ORIGIN}/api/heritage-collections*`, route =>
+    route.fulfill({ json: filterPayload(route.request().url()) }),
+  );
+
+  await page.goto("/bo-suu-tap");
+  await expect(page.getByText("Hiển thị 3 di tích đã xác minh trong bộ sưu tập.")).toBeVisible();
+
+  const hero = page.locator(".collectionHero");
+  await expect(hero.getByRole("figure")).toHaveCount(0);
+  await expect(hero.locator(".heroPattern")).toBeAttached();
+});
+
+test("Photo recovers when broken hero image URL is replaced by a valid image on filter change", async ({
+  page,
+}) => {
+  const brokenPhotoUrl = "https://media.example.invalid/broken-special.png";
+  const validPhotoUrl = "https://media.example.invalid/valid-national.png";
+  let brokenRequests = 0;
+
+  await page.route(brokenPhotoUrl, route => {
+    brokenRequests += 1;
+    return route.fulfill({ status: 404, contentType: "text/plain", body: "Not found" });
+  });
+  await page.route(validPhotoUrl, route =>
+    route.fulfill({
+      status: 200,
+      contentType: "image/png",
+      body: Buffer.from(TINY_PNG_BASE64, "base64"),
+    }),
+  );
+  await page.route(`${OFFLINE_ORIGIN}/api/heritage-collections*`, route => {
+    const base = filterPayload(route.request().url());
+    const items = base.items.map(item => {
+      if (item.slug === "ben-vam-lung-mock") return { ...item, coverImageUrl: brokenPhotoUrl };
+      if (item.slug === "dinh-mau-mock") return { ...item, coverImageUrl: validPhotoUrl };
+      return item;
+    });
+    return route.fulfill({ json: { ...base, items } });
+  });
+
+  await page.goto("/bo-suu-tap");
+  const hero = page.locator(".collectionHero");
+  const specialFigure = hero.getByRole("figure", { name: "Di tích nổi bật Di tích Mẫu Đặc biệt" });
+  await expect(specialFigure.getByText("Ảnh chưa sẵn sàng")).toBeVisible();
+  expect(brokenRequests).toBeGreaterThanOrEqual(1);
+  const brokenBeforeFilter = brokenRequests;
+
+  await page.getByLabel("Cấp xếp hạng").selectOption("national");
+  const nationalFigure = hero.getByRole("figure", { name: "Di tích nổi bật Đình Mẫu Kiến trúc" });
+  const nationalImg = nationalFigure.getByRole("img", {
+    name: "Ảnh bìa di tích Đình Mẫu Kiến trúc (Xã Bắc)",
+  });
+  await expect(nationalImg).toBeVisible();
+  await expect.poll(() => nationalImg.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(1);
+  await expect(nationalFigure.getByText("Ảnh chưa sẵn sàng")).toHaveCount(0);
+  expect(brokenRequests).toBe(brokenBeforeFilter);
 });

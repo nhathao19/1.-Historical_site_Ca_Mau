@@ -2,18 +2,18 @@ import { Suspense } from "react";
 import { Shell } from "@/modules/learning/shell";
 import { SiteSearch } from "@/modules/learning/site-search";
 
-export const metadata = { title: "Tìm di tích | Giáo dục truyền thống Cà Mau" };
+export const metadata = { title: "Tìm di tích | Bảo tàng số Cà Mau" };
 
 export default function SearchPage() {
   return (
     <Shell search>
-      <div className="intro">
-        <div>
-          <h1>Tìm <em>di tích</em></h1>
-          <p>Tra cứu các di tích đã công khai trên toàn tỉnh Cà Mau mà không cần biết trước xã, phường.</p>
-        </div>
-      </div>
-      <Suspense fallback={<p role="status">Đang tải trang tìm kiếm…</p>}>
+      <Suspense
+        fallback={
+          <p role="status" className="font-body text-body-md text-on-surface-variant py-gutter-lg">
+            Đang tải trang tìm kiếm…
+          </p>
+        }
+      >
         <SiteSearch />
       </Suspense>
     </Shell>

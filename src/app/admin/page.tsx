@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { currentAdmin } from "@/modules/auth/runtime";
 import { AuthForm } from "./auth-form";
 import { Dashboard } from "./dashboard";
+import { MuseumMark, OfficeIcon } from "./museum";
 import "./dashboard.css";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -12,19 +13,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const traditions = (await searchParams).tab === "traditions";
   return <div className="office">
     <a className="jump" href="#workspace">Đến nội dung</a>
-    <header><div className="wrap">
+    <aside className="officeRail">
       <div className="identity">
-        <svg width="37" height="38" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <circle cx="22" cy="14" r="9" fill="#f4c44d"/>
-          <path d="M3 17q10 0 19 6 9-6 19-6v21H3z" fill="#075aa8"/>
-          <path stroke="white" strokeWidth="2.6" strokeLinecap="round" d="M4 20q10 0 18 6 8-6 18-6M4 26q10 0 18 6 8-6 18-6M4 32q10 0 18 6 8-6 18-6"/>
-        </svg>
-        <span>Di tích lịch sử Cà Mau</span><h1>Quản trị</h1>
+        <MuseumMark/>
+        <div>Biên tập Bảo tàng<small>Quản trị nội bộ</small></div>
       </div>
-      <Link href={traditions ? "/admin" : "/admin?tab=traditions"}>{traditions ? "Quản lý di tích" : "Chuyên đề truyền thống"}</Link>
-      <Link href="/" target="_blank" rel="noopener noreferrer">Xem trang công khai ↗</Link>
-      <AuthForm operation="logout" expiresAt={session.expiresAt.getTime()} />
-    </div></header>
-    <main id="workspace" className="wrap">{traditions ? <Traditions/> : <Dashboard/>}</main>
+      <nav aria-label="Điều hướng quản trị" className="officeNav">
+        <a className="overviewJump" href="#overview"><OfficeIcon name="overview"/>Tổng quan</a>
+        {traditions ? <Link href="/admin"><OfficeIcon name="sites"/>Quản lý di tích</Link> :
+          <span aria-current="page"><OfficeIcon name="sites"/>Quản lý di tích</span>}
+        {traditions ? <span aria-current="page"><OfficeIcon name="article"/>Chuyên đề truyền thống</span> :
+          <Link href="/admin?tab=traditions"><OfficeIcon name="article"/>Chuyên đề truyền thống</Link>}
+        <a className="mediaJump" href="#media"><OfficeIcon name="media"/>Ảnh và video</a>
+      </nav>
+      <div className="railFoot">
+        <p>Không mở đăng ký công khai. Dành riêng cho ban biên tập.</p>
+        <Link href="/" target="_blank" rel="noopener noreferrer">← Xem trang công khai ↗</Link>
+        <AuthForm operation="logout" expiresAt={session.expiresAt.getTime()} />
+      </div>
+    </aside>
+    <main id="workspace" tabIndex={-1}>{traditions ? <Traditions/> : <Dashboard/>}</main>
   </div>;
 }

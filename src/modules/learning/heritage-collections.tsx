@@ -9,6 +9,7 @@ import type {
   HeritageRank,
   HeritageTheme,
 } from "../sites/heritage-collections";
+import { safeMedia } from "./catalog";
 import { parseCollectionsPayload } from "./heritage-collections-validation";
 import { Photo } from "./photo";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
@@ -38,12 +39,52 @@ type FilterState = {
   theme: string;
 };
 
+const RANK_PRIORITY: Readonly<Record<HeritageRank, number>> = {
+  special: 0,
+  national: 1,
+  provincial: 2,
+  unclassified: 3,
+};
+
 function sourceHost(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
     return "Nguồn công khai";
   }
+}
+
+function pickHeroItem(items: readonly HeritageCollectionItem[]): HeritageCollectionItem | null {
+  let best: HeritageCollectionItem | null = null;
+  for (const item of items) {
+    if (!safeMedia(item.coverImageUrl)) continue;
+    if (!best) {
+      best = item;
+      continue;
+    }
+    const rankDiff = RANK_PRIORITY[item.rank] - RANK_PRIORITY[best.rank];
+    if (rankDiff !== 0) {
+      if (rankDiff < 0) best = item;
+      continue;
+    }
+    const itemSourceScore = item.source ? 2 : item.themeSource ? 1 : 0;
+    const bestSourceScore = best.source ? 2 : best.themeSource ? 1 : 0;
+    if (itemSourceScore !== bestSourceScore) {
+      if (itemSourceScore > bestSourceScore) best = item;
+      continue;
+    }
+    const nameDiff = item.name.localeCompare(best.name, "vi");
+    if (nameDiff < 0 || (nameDiff === 0 && item.slug.localeCompare(best.slug) < 0)) {
+      best = item;
+    }
+  }
+  return best;
+}
+
+function heroCaptionMeta(item: HeritageCollectionItem): string {
+  if (item.rank !== "unclassified") return `${item.commune.name} · ${item.rankLabel}`;
+  if (item.theme !== "unclassified") return `${item.commune.name} · ${item.themeLabel}`;
+  return item.commune.name;
 }
 
 export function HeritageCollections() {
@@ -169,212 +210,289 @@ export function HeritageCollections() {
   }
 
   const hasActiveFilters = Boolean(filters.commune || filters.rank || filters.theme);
+  const heroItem = phase === "done" ? pickHeroItem(items) : null;
+  const heroDetailHref = heroItem ? "/di-tich/" + encodeURIComponent(heroItem.slug) : null;
+  const heroSourceUrl = heroItem ? (heroItem.source ?? heroItem.themeSource) : null;
 
   return (
-    <div className={styles.container}>
-      <section className={styles.filterPanel} aria-label="Bộ lọc bộ sưu tập di tích">
-        <div className={styles.filterGrid}>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="collection-commune">
-              Địa phương
-            </label>
-            <select
-              id="collection-commune"
-              className={styles.select}
-              value={filters.commune}
-              onChange={e => applyFilterChange({ commune: e.target.value })}
-            >
-              <option value="">Tất cả địa phương</option>
-              {communeOptions.map(c => (
-                <option key={c.slug} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+    <>
+      {/* Stitch Editorial Magazine Hero */}
+      <section
+        className={`intro collectionHero ${styles.heroSection}`}
+        aria-label="Giới thiệu bộ sưu tập"
+      >
+        <div className={`collectionHeroCopy ${styles.heroCopy}`}>
+          <div className={styles.heroBadgeRow}>
+            <span className={styles.heroBadge}>Tư liệu số hóa</span>
+            <span className={styles.heroSubLabel}>Bảo tàng số Cà Mau</span>
           </div>
+          <h1 className={styles.heroTitle}>Bộ sưu tập Di sản &amp; Kiến trúc Văn hóa</h1>
+          <p className={styles.heroLead}>
+            Tuyển chọn các di tích lịch sử, văn hóa và kiến trúc đã xác minh theo địa phương, cấp xếp hạng và chủ đề phục vụ học tập truyền thống cho đoàn viên, thanh niên và học sinh.
+          </p>
+          <div className={styles.heroActions}>
+            {heroDetailHref && (
+              <Link className={styles.heroPrimaryBtn} href={heroDetailHref}>
+                Đọc bài tiêu biểu
+              </Link>
+            )}
+            <Link className={styles.heroSecondaryBtn} href="/">
+              Xem trên bản đồ
+            </Link>
+          </div>
+        </div>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="collection-rank">
-              Cấp xếp hạng
-            </label>
-            <select
-              id="collection-rank"
-              className={styles.select}
-              value={filters.rank}
-              onChange={e => applyFilterChange({ rank: e.target.value })}
-            >
-              <option value="">Tất cả cấp xếp hạng</option>
-              {rankOptions.map(r => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="collection-theme">
-              Chủ đề
-            </label>
-            <select
-              id="collection-theme"
-              className={styles.select}
-              value={filters.theme}
-              onChange={e => applyFilterChange({ theme: e.target.value })}
-            >
-              <option value="">Tất cả chủ đề</option>
-              {themeOptions.map(t => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={styles.resetWrap}>
-            <button
-              type="button"
-              className={styles.resetBtn}
-              onClick={handleReset}
-              disabled={!hasActiveFilters}
-            >
-              Đặt lại bộ lọc
-            </button>
-          </div>
+        <div className={styles.heroVisual}>
+          {heroItem && heroDetailHref ? (
+            <figure className={styles.heroFigure} aria-label={`Di tích nổi bật ${heroItem.name}`}>
+              <div className={styles.heroMedia}>
+                <Photo
+                  url={heroItem.coverImageUrl}
+                  alt={`Ảnh bìa di tích ${heroItem.name} (${heroItem.commune.name})`}
+                  eager
+                />
+              </div>
+              <figcaption className={styles.heroCaption}>
+                <div className={styles.heroCaptionMain}>
+                  <Link className={styles.heroCaptionTitle} href={heroDetailHref}>
+                    {heroItem.name}
+                  </Link>
+                  <span className={styles.heroCaptionMeta}>{heroCaptionMeta(heroItem)}</span>
+                </div>
+                {heroSourceUrl && (
+                  <a
+                    className={styles.heroCaptionSource}
+                    href={heroSourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Nguồn tư liệu: {sourceHost(heroSourceUrl)} ↗
+                  </a>
+                )}
+              </figcaption>
+            </figure>
+          ) : (
+            <div className={`heroPattern ${styles.heroPatternFrame}`} aria-hidden="true" />
+          )}
         </div>
       </section>
 
-      <div ref={feedbackRef} tabIndex={-1} role="status" className={styles.statusRow}>
-        {phase === "loading" && <p className={styles.statusText}>Đang tải bộ sưu tập di tích…</p>}
-        {phase === "done" && (
-          <p className={styles.statusText}>
-            {total > 0
-              ? `Hiển thị ${total} di tích đã xác minh trong bộ sưu tập.`
-              : "Không tìm thấy di tích phù hợp với bộ lọc hiện tại."}
-          </p>
-        )}
-        {phase === "error" && (
-          <div className={styles.errorBox}>
-            <p className={styles.errorText}>{errorText}</p>
-            <button type="button" className={styles.actionBtn} onClick={handleRetry}>
-              Thử lại
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Stitch Filter Bar & Card Grid */}
+      <div className={styles.container}>
+        <section className={styles.filterPanel} aria-label="Bộ lọc bộ sưu tập di tích">
+          <div className={styles.filterGrid}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="collection-commune">
+                Địa phương
+              </label>
+              <select
+                id="collection-commune"
+                className={styles.select}
+                value={filters.commune}
+                onChange={e => applyFilterChange({ commune: e.target.value })}
+              >
+                <option value="">Tất cả địa phương</option>
+                {communeOptions.map(c => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-      {phase === "done" && items.length === 0 && (
-        <div className={styles.emptyBox}>
-          <p className={styles.emptyText}>
-            Hãy thử đổi địa phương, cấp xếp hạng hoặc chủ đề để xem thêm di tích.
-          </p>
-          {hasActiveFilters && (
-            <button type="button" className={styles.actionBtn} onClick={handleReset}>
-              Đặt lại bộ lọc
-            </button>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="collection-rank">
+                Cấp xếp hạng
+              </label>
+              <select
+                id="collection-rank"
+                className={styles.select}
+                value={filters.rank}
+                onChange={e => applyFilterChange({ rank: e.target.value })}
+              >
+                <option value="">Tất cả cấp xếp hạng</option>
+                {rankOptions.map(r => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="collection-theme">
+                Chủ đề
+              </label>
+              <select
+                id="collection-theme"
+                className={styles.select}
+                value={filters.theme}
+                onChange={e => applyFilterChange({ theme: e.target.value })}
+              >
+                <option value="">Tất cả chủ đề</option>
+                {themeOptions.map(t => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.filterActions}>
+              {phase === "done" && (
+                <span className={styles.filterCount}>{total} kết quả</span>
+              )}
+              <button
+                type="button"
+                className={styles.resetBtn}
+                onClick={handleReset}
+                disabled={!hasActiveFilters}
+              >
+                Đặt lại bộ lọc
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div ref={feedbackRef} tabIndex={-1} role="status" className={styles.statusRow}>
+          {phase === "loading" && (
+            <p className={styles.statusText}>Đang tải bộ sưu tập di tích…</p>
+          )}
+          {phase === "done" && (
+            <p className={styles.statusText}>
+              {total > 0
+                ? `Hiển thị ${total} di tích đã xác minh trong bộ sưu tập.`
+                : "Không tìm thấy di tích phù hợp với bộ lọc hiện tại."}
+            </p>
+          )}
+          {phase === "error" && (
+            <div className={styles.errorBox}>
+              <p className={styles.errorText}>{errorText}</p>
+              <button type="button" className={styles.actionBtn} onClick={handleRetry}>
+                Thử lại
+              </button>
+            </div>
           )}
         </div>
-      )}
 
-      {phase === "done" && items.length > 0 && (
-        <ul className={styles.grid} aria-label="Danh sách di tích trong bộ sưu tập">
-          {items.map(item => {
-            const detailHref = "/di-tich/" + encodeURIComponent(item.slug);
-            const hasRankSource = Boolean(item.source);
-            const hasThemeSource = Boolean(item.themeSource && item.themeSource !== item.source);
-            return (
-              <li key={item.slug} className={styles.card}>
-                <Link className={styles.coverLink} href={detailHref} aria-label={`Xem ${item.name}`}>
-                  <div className={styles.cover}>
-                    <Photo url={item.coverImageUrl} alt={item.name} />
-                  </div>
-                </Link>
+        {phase === "done" && items.length === 0 && (
+          <div className={styles.emptyBox}>
+            <p className={styles.emptyText}>
+              Hãy thử đổi địa phương, cấp xếp hạng hoặc chủ đề để xem thêm di tích.
+            </p>
+            {hasActiveFilters && (
+              <button type="button" className={styles.actionBtn} onClick={handleReset}>
+                Đặt lại bộ lọc
+              </button>
+            )}
+          </div>
+        )}
 
-                <div className={styles.body}>
-                  <div className={styles.badges}>
-                    <span
-                      className={
-                        item.rank === "unclassified"
-                          ? `${styles.badge} ${styles.badgeMuted}`
-                          : `${styles.badge} ${styles.badgeRank}`
-                      }
-                    >
-                      {item.rankLabel}
-                    </span>
-                    <span
-                      className={
-                        item.theme === "unclassified"
-                          ? `${styles.badge} ${styles.badgeMuted}`
-                          : `${styles.badge} ${styles.badgeTheme}`
-                      }
-                    >
-                      {item.themeLabel}
-                    </span>
-                  </div>
-
-                  <h2 className={styles.title}>
-                    <Link className={styles.titleLink} href={detailHref}>
-                      {item.name}
+        {phase === "done" && items.length > 0 && (
+          <ul className={styles.grid} aria-label="Danh sách di tích trong bộ sưu tập">
+            {items.map(item => {
+              const detailHref = "/di-tich/" + encodeURIComponent(item.slug);
+              const hasRankSource = Boolean(item.source);
+              const hasThemeSource = Boolean(item.themeSource && item.themeSource !== item.source);
+              return (
+                <li key={item.slug} className={styles.card}>
+                  <div className={styles.cardTop}>
+                    <Link className={styles.coverLink} href={detailHref} aria-label={`Xem ${item.name}`}>
+                      <div className={styles.cover}>
+                        <Photo url={item.coverImageUrl} alt={item.name} />
+                      </div>
                     </Link>
-                  </h2>
 
-                  <p className={styles.commune}>
-                    <Icon name="pin" /> {item.commune.name}
-                  </p>
+                    <div className={styles.body}>
+                      <div className={styles.badges}>
+                        <span
+                          className={
+                            item.theme === "unclassified"
+                              ? styles.themeLabelMuted
+                              : styles.themeLabel
+                          }
+                        >
+                          {item.themeLabel}
+                        </span>
+                        <span
+                          className={
+                            item.rank === "unclassified"
+                              ? `${styles.badge} ${styles.badgeMuted}`
+                              : `${styles.badge} ${styles.badgeRank}`
+                          }
+                        >
+                          {item.rankLabel}
+                        </span>
+                      </div>
 
-                  {item.introduction && <p className={styles.intro}>{item.introduction}</p>}
+                      <h2 className={styles.title}>
+                        <Link className={styles.titleLink} href={detailHref}>
+                          {item.name}
+                        </Link>
+                      </h2>
 
-                  {item.rankNote && <p className={styles.rankNote}>{item.rankNote}</p>}
+                      <p className={styles.commune}>
+                        <Icon name="pin" className={styles.communeIcon} />
+                        <span>{item.commune.name}</span>
+                      </p>
 
-                  <div className={styles.sources}>
-                    <span className={styles.sourceLabel}>Nguồn công khai:</span>{" "}
-                    {hasRankSource && item.source ? (
-                      <>
+                      {item.introduction && <p className={styles.intro}>{item.introduction}</p>}
+                      {item.rankNote && <p className={styles.rankNote}>{item.rankNote}</p>}
+                    </div>
+                  </div>
+
+                  <footer className={styles.cardFooter}>
+                    <div className={styles.sources}>
+                      <span className={styles.sourceLabel}>Nguồn công khai:</span>{" "}
+                      {hasRankSource && item.source ? (
+                        <>
+                          <a
+                            className={styles.sourceLink}
+                            href={item.source}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {sourceHost(item.source)} ↗
+                          </a>
+                          {hasThemeSource && item.themeSource && (
+                            <>
+                              {" · "}
+                              <a
+                                className={styles.sourceLink}
+                                href={item.themeSource}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {sourceHost(item.themeSource)} ↗
+                              </a>
+                            </>
+                          )}
+                        </>
+                      ) : item.themeSource ? (
                         <a
                           className={styles.sourceLink}
-                          href={item.source}
+                          href={item.themeSource}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {sourceHost(item.source)} ↗
+                          {sourceHost(item.themeSource)} ↗
                         </a>
-                        {hasThemeSource && item.themeSource && (
-                          <>
-                            {" · "}
-                            <a
-                              className={styles.sourceLink}
-                              href={item.themeSource}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {sourceHost(item.themeSource)} ↗
-                            </a>
-                          </>
-                        )}
-                      </>
-                    ) : item.themeSource ? (
-                      <a
-                        className={styles.sourceLink}
-                        href={item.themeSource}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {sourceHost(item.themeSource)} ↗
-                      </a>
-                    ) : (
-                      <span className={styles.unclassifiedText}>Chưa phân loại</span>
-                    )}
-                  </div>
+                      ) : (
+                        <span className={styles.unclassifiedText}>Chưa phân loại</span>
+                      )}
+                    </div>
 
-                  <Link className={styles.detailLink} href={detailHref}>
-                    Đọc chi tiết <Icon name="next" />
-                  </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+                    <Link className={styles.detailLink} href={detailHref}>
+                      <span>Xem bài</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </footer>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

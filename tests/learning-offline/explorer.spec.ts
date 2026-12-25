@@ -136,11 +136,14 @@ test("whitespace filter and keyboard focus transitions on select and back", asyn
       },
     }),
   );
+  await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
 
   await page.goto("/");
   await expect(page.locator(".place")).toHaveCount(64);
 
-  const searchbox = page.getByRole("searchbox", { name: "Tìm xã, phường" });
+  const searchbox = page.getByRole("combobox", { name: "Tìm xã, phường" });
   await searchbox.fill("  xa\t\tgia   01  ");
   await expect(page.locator(".place")).toHaveCount(1);
 
@@ -149,7 +152,7 @@ test("whitespace filter and keyboard focus transitions on select and back", asyn
   await expect(page.locator(".panel")).toBeFocused();
 
   await page.getByRole("button", { name: "Tất cả xã, phường" }).click();
-  await expect(page.getByRole("searchbox", { name: "Tìm xã, phường" })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Tìm xã, phường" })).toBeFocused();
 });
 
 test("refresh updates count and resets site list without duplicates while keeping filter and URL", async ({ page }) => {
@@ -187,9 +190,12 @@ test("refresh updates count and resets site list without duplicates while keepin
       },
     });
   });
+  await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
 
   await page.goto("/");
-  const searchbox = page.getByRole("searchbox", { name: "Tìm xã, phường" });
+  const searchbox = page.getByRole("combobox", { name: "Tìm xã, phường" });
   await searchbox.fill("gia 01");
   await expect(page.locator(".place")).toHaveCount(1);
 
@@ -207,7 +213,7 @@ test("refresh updates count and resets site list without duplicates while keepin
   await expect(refreshBtn).toBeFocused();
 
   await page.getByRole("button", { name: "Tất cả xã, phường" }).click();
-  await expect(page.getByRole("searchbox", { name: "Tìm xã, phường" })).toHaveValue("gia 01");
+  await expect(page.getByRole("combobox", { name: "Tìm xã, phường" })).toHaveValue("gia 01");
   await expect(page.getByRole("button", { name: `${target.name}, 3 di tích` })).toBeVisible();
 });
 

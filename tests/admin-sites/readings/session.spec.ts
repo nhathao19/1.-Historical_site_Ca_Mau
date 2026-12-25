@@ -40,17 +40,41 @@ test("isolated map, both learning anchors and all seven editorial layouts", asyn
     await page.goto("/");
     await expect(page.locator(".atlas")).toHaveAttribute("data-state", "ready", { timeout: 30000 });
     await expect(page.locator(".place")).toHaveCount(64);
-    await page.getByRole("searchbox").fill("phuong tan thanh");
+    await page.getByRole("combobox", { name: "Tìm xã, phường" }).fill("phuong tan thanh");
     await page.locator(".place").click();
     await expect(page.locator(".unitReadings a")).toHaveCount(2);
     await page.locator("a[href='/truyen-thong#trung-doan-896']").first().click();
     await expect(page.locator("#trung-doan-896 h2").first()).toHaveText("Trung đoàn Bộ binh 896");
+    const cards = page.getByRole("navigation", { name: "Mục lục chuyên đề" }).getByRole("link");
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toHaveAttribute("href", "#llvt-ca-mau");
+    await expect(cards.last()).toHaveAttribute("href", "#trung-doan-896");
+    async function checkLayout(selector: string) {
+      for (const width of [1440, 1280, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        const boxes = await page.locator(selector).evaluateAll(nodes => nodes.slice(0, 2).map(node => {
+          const { top, left, right, bottom } = node.getBoundingClientRect();
+          return { top, left, right, bottom };
+        }));
+        expect(boxes).toHaveLength(2);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        if (width >= 1280) expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+        else expect(boxes[1].top).toBeGreaterThan(boxes[0].bottom);
+      }
+    }
+    await checkLayout(".editionIndex > a");
     await page.locator(".editionIndex a").first().click();
+    await expect(page).toHaveURL(/#llvt-ca-mau$/);
     await expect(page.locator("#llvt-ca-mau blockquote")).toContainText("Quyết thắng");
     for (const story of stories) {
       await page.goto("/di-tich/" + story.slug);
       await expect(page.locator("article h1")).toHaveText(story.name);
       await expect(page.locator(".proseBlock")).toHaveCount(3);
+      if (story === stories[0]) {
+        await expect(page.locator("article aside .proseBlock h2")).toHaveText("Tiểu sử di tích");
+        await checkLayout("article aside, article aside + div");
+        await page.setViewportSize({ width: 1280, height: 900 });
+      }
       await expect(page.locator(".chronicle li")).toHaveCount(story.data.milestones.length);
       await expect(page.locator("article footer a").first()).toBeVisible();
     }

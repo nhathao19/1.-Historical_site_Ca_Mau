@@ -107,31 +107,37 @@ export function Editor({ areas, site, change, onDirty }: Props) {
   }
 
   return <>
-    <div className="bar">
+    <div className="bar editorLinks">
       <button disabled={locked} onClick={() => { if (!isLogoutPending() && discard()) change(); }}>← Danh sách di tích</button>
       {site && !site.deletedAt && <a href={"/di-tich/" + encodeURIComponent(site.slug)}
         target="_blank" rel="noopener noreferrer">Xem trang di tích ↗</a>}
     </div>
     <div className="editorGrid">
       <form className="sheet editForm" onSubmit={submit} onChange={() => { if (isLogoutPending()) return; onDirty(); setDirty(true); }}>
+        <header className="formHeading">
+          <h2>{site?.deletedAt ? "Hồ sơ di tích" : "Biên tập hồ sơ di tích"}</h2>
+          <p>Văn bản, tư liệu kèm chú thích và các mốc lịch sử.</p>
+        </header>
         {error && <div tabIndex={-1} role="alert" ref={banner}>
           {error.message}{field("article")}{field("milestones")}
           {stale && <p>Bản nháp vẫn còn. Hãy sao chép nội dung cần giữ trước khi tải lại.</p>}
           {site && <button type="button" disabled={locked} onClick={reload}>Tải lại di tích</button>}
         </div>}
         <fieldset disabled={locked || !!site?.deletedAt}>
-          <legend>Thông tin di tích</legend>
-          <label>Tên di tích *<input name="name" required maxLength={240} defaultValue={site?.name}
-            placeholder="Nhập tên di tích"/>{field("name")}</label>
+          <legend>1. Thông tin di tích</legend>
           <div className="pair">
+            <label>Tên di tích *<input name="name" required maxLength={240} defaultValue={site?.name}
+            placeholder="Nhập tên di tích"/>{field("name")}</label>
             <label>Xã, phường *<select name="communeId" required defaultValue={site?.communeId ?? ""}>
               <option value="">Chọn xã, phường</option>
               {areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
             </select>{field("communeId")}</label>
+          </div>
+          <div className="pair">
             <label>Đường dẫn (slug)<input name="slug" readOnly={!!site} defaultValue={site?.slug}
               maxLength={240} placeholder="Để trống để tự tạo"/>{field("slug")}</label>
+            <label>Địa chỉ<input name="address" defaultValue={site?.address ?? ""}/>{field("address")}</label>
           </div>
-          <label>Địa chỉ<input name="address" defaultValue={site?.address ?? ""}/>{field("address")}</label>
           <label>Giới thiệu (đoạn dẫn)<textarea rows={4} name="introduction" defaultValue={site?.introduction ?? ""}/>{field("introduction")}</label>
           <label>Giá trị giáo dục<textarea rows={4} name="educationalValue" defaultValue={site?.educationalValue ?? ""}/>
             {field("educationalValue")}</label>
@@ -143,7 +149,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
           }}/>
         </fieldset>
         <fieldset disabled={locked || !!site?.deletedAt}>
-          <legend>Mốc lịch sử</legend>
+          <legend className="timelineTitle">3. Mốc lịch sử</legend>
           <p className="hint">Xóa mốc sẽ chuyển tư liệu của mốc về cuối bài.</p>
           <p className="hint">Mốc có số thứ tự nhỏ hơn sẽ hiện trước. Mỗi mốc cần một số riêng.</p>
           {points.map((point, i) => {
@@ -178,8 +184,8 @@ export function Editor({ areas, site, change, onDirty }: Props) {
           </button>
         </div>}
       </form>
-      <aside className="sheet mediaPanel">
-        <h3>Ảnh và video</h3>
+      <aside id="media" className="sheet mediaPanel" tabIndex={-1}>
+        <h2>Ảnh và video</h2>
         {site ? <MediaPanel onRefresh={setMedia} site={site} busy={locked} lock={setBusy} onDraft={value => { setMediaDirty(value); onDirty(); }}/> : <p className="hint">Lưu di tích trước để tải tư liệu lên.</p>}
       </aside>
     </div>
