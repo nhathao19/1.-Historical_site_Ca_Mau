@@ -93,7 +93,10 @@ test("home sidebar search replaces main CTA, navigates via Enter to /tim-kiem?q=
   await homeSearch.press("Enter");
 
   await expect(page).toHaveURL(/\/tim-kiem\?q=Di\+t%C3%ADch\+Gi%E1%BA%A3|\/tim-kiem\?q=Di%20t%C3%ADch%20Gi%E1%BA%A3/);
-  const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+  const mobileMenu = page.getByRole("button", { name: "Mở menu điều hướng" });
+  const mobile = await mobileMenu.isVisible();
+  if (mobile) await mobileMenu.click();
+  const nav = page.getByRole("navigation", { name: mobile ? "Điều hướng di động" : "Điều hướng chính" });
   await expect(nav.getByRole("link", { name: "Tìm di tích" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Bản đồ di tích" })).not.toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Truyền thống" })).not.toHaveAttribute("aria-current", "page");
