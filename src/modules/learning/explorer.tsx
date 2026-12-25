@@ -8,6 +8,7 @@ import { catalog, fold, Mismatch, read, type Catalog, type Commune, type SiteLis
 import { Icon } from "./shell";
 import { Photo } from "./photo";
 import { hasTraditionReadings } from "./map-labels";
+import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
 
 export function Explorer() {
   const [data, setData] = useState<Catalog>();
@@ -19,12 +20,14 @@ export function Explorer() {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const controller = new AbortController();
-    catalog(controller.signal).then(result => {
+    withRequestDeadline(controller.signal, EXPLORER_TIMEOUT_MS, signal => catalog(signal)).then(result => {
       if (!controller.signal.aborted) setData(result);
     }).catch(err => {
       if (!controller.signal.aborted) setError(err instanceof Mismatch
         ? "Địa giới và danh sách xã, phường không khớp. Tạm dừng tra cứu để tránh nhầm địa bàn."
-        : "Không thể tải bản đồ và danh sách xã, phường. Hãy kiểm tra kết nối.");
+        : err instanceof RequestTimeoutError
+          ? "Quá thời gian tải bản đồ và danh sách xã, phường. Hãy thử lại."
+          : "Không thể tải bản đồ và danh sách xã, phường. Hãy kiểm tra kết nối.");
     });
     return () => controller.abort();
   }, [attempt]);
@@ -78,17 +81,26 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
   const [page, setPage] = useState<SiteList>();
   const [request, setRequest] = useState({ cursor: "" });
   const [phase, setPhase] = useState<"loading" | "done" | "error">("loading");
+  const [errorText, setErrorText] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: "20" });
     if (request.cursor) params.set("cursor", request.cursor);
-    read<SiteList>("/api/communes/" + encodeURIComponent(row.slug) + "/sites?" + params, controller.signal)
+    const url = "/api/communes/" + encodeURIComponent(row.slug) + "/sites?" + params;
+    withRequestDeadline(controller.signal, EXPLORER_TIMEOUT_MS, signal => read<SiteList>(url, signal))
       .then(next => {
         if (controller.signal.aborted) return;
         if (next.commune.id !== row.id || next.commune.slug !== row.slug || !Array.isArray(next.items)) throw Error();
         setPage(old => ({ ...next, items: [...(old?.items ?? []), ...next.items] }));
+        setErrorText("");
         setPhase("done");
-      }).catch(() => { if (!controller.signal.aborted) setPhase("error"); });
+      }).catch(err => {
+        if (controller.signal.aborted) return;
+        setErrorText(err instanceof RequestTimeoutError
+          ? "Quá thời gian tải danh sách di tích. Hãy thử lại."
+          : "Không thể tải danh sách di tích.");
+        setPhase("error");
+      });
     return () => controller.abort();
   }, [request, row]);
 
@@ -120,14 +132,14 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
       </Link>)}
       <div role="status" className="feedback">
         {phase === "loading" && "Đang tải di tích…"}
-        {phase === "error" && "Không thể tải danh sách di tích."}
+        {phase === "error" && (errorText || "Không thể tải danh sách di tích.")}
         {phase === "done" && !page?.items.length && <div className="notice">
           <Icon name="temple"/><strong>Chưa có di tích được đăng tải</strong>
           <p>Hãy chọn một xã, phường khác để tiếp tục khám phá.</p>
         </div>}
         {phase !== "loading" && (phase === "error" || page?.nextCursor) &&
           <button className="action" onClick={() => {
-            setPhase("loading"); setRequest({ cursor: page?.nextCursor ?? "" });
+            setErrorText(""); setPhase("loading"); setRequest({ cursor: page?.nextCursor ?? "" });
           }}>{phase === "error" ? "Thử lại" : "Xem thêm"}</button>}
       </div>
     </div>
