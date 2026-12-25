@@ -141,7 +141,7 @@ test("renders truthful count, safe cover fallback, public source links or Chưa 
 
   const list = page.getByRole("list", { name: "Danh sách di tích trong bộ sưu tập" });
   await expect(list.locator("li")).toHaveCount(3);
-  await expect(page.getByRole("link", { name: "Di tích Mẫu Đặc biệt" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Di tích Mẫu Đặc biệt", exact: true })).toHaveAttribute(
     "href",
     "/di-tich/ben-vam-lung-mock",
   );
@@ -182,7 +182,7 @@ test("filters by commune, rank, and theme, preserves locality options, updates U
   await themeSelect.selectOption("architecture");
   await expect(page).toHaveURL(/commune=xa-bac/);
   await expect(page).toHaveURL(/theme=architecture/);
-  await expect(page.getByRole("link", { name: "Đình Mẫu Kiến trúc" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Đình Mẫu Kiến trúc", exact: true })).toBeVisible();
 
   await resetBtn.click();
   await expect(page).toHaveURL(/\/bo-suu-tap$/);
@@ -245,9 +245,9 @@ test("clicking collection card opens mocked article detail page offline", async 
   );
 
   await page.goto("/bo-suu-tap");
-  await page.getByRole("link", { name: "Di tích Mẫu Đặc biệt" }).click();
+  await page.getByRole("link", { name: "Di tích Mẫu Đặc biệt", exact: true }).click();
   await expect(page).toHaveURL(/\/di-tich\/ben-vam-lung-mock$/);
-  await expect(page.getByRole("heading", { name: "Di tích Mẫu Đặc biệt" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Di tích Mẫu Đặc biệt", exact: true })).toBeVisible();
 });
 
 test("no horizontal overflow at 390px and 320px viewports", async ({ page }) => {
