@@ -46,6 +46,7 @@ export function SearchSuggestions({
   error,
   showEmpty,
   emptyMessage = "Không có gợi ý phù hợp. Nhấn Enter để tìm toàn tỉnh.",
+  dropdownClassName,
   onSelect,
   onHover,
 }: {
@@ -58,6 +59,7 @@ export function SearchSuggestions({
   error: string;
   showEmpty: boolean;
   emptyMessage?: string;
+  dropdownClassName?: string;
   onSelect: (option: SuggestionOption) => void;
   onHover: (index: number) => void;
 }) {
@@ -78,7 +80,10 @@ export function SearchSuggestions({
   if (!hasContent) return null;
 
   return (
-    <div className={styles.dropdown} data-suggestions-dropdown="true">
+    <div
+      className={dropdownClassName ? `${styles.dropdown} ${dropdownClassName}` : styles.dropdown}
+      data-suggestions-dropdown="true"
+    >
       <ul
         id={listboxId}
         role="listbox"

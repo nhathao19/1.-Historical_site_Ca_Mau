@@ -412,6 +412,40 @@ test("search keyboard navigation: Escape closes, ArrowDown + Enter opens site de
   await expect(page.getByRole("heading", { name: "Di tích Giả 02" })).toBeVisible();
 });
 
+test("ArrowDown quickly after Escape while suggestion fetch is pending reopens and selects first item on arrival", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+
+  await mockEmptyCollections(page);
+  await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, async route => {
+    await gate;
+    await route.fulfill({ json: { items: makeSyntheticSearchItems(2), total: 2 } });
+  });
+
+  await page.goto("/tim-kiem");
+  const input = page.getByRole("combobox", { name: "Tên di tích hoặc xã, phường" });
+  const listbox = page.getByRole("listbox", { name: "Gợi ý di tích" });
+
+  await input.fill("Di tích");
+  // Quickly Escape and press ArrowDown before debounce/delayed mock resolves
+  await input.press("Escape");
+  await expect(listbox).toHaveCount(0);
+
+  await input.press("ArrowDown");
+  await expect(listbox).toBeVisible();
+
+  release();
+  await expect(page.getByRole("option", { name: /Di tích Giả 01/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+});
+
 test("suggestion soft error does not block full search submit", async ({ page }) => {
   let calls = 0;
   await mockEmptyCollections(page);

@@ -192,10 +192,15 @@ export function Explorer() {
   function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (isComposing || event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown") {
-      if (!suggestionOptions.length) return;
+      if (trimmedQuery.length === 0) return;
       event.preventDefault();
+      if (!suggestionsArmed) setSuggestionsArmed(true);
       if (!suggestionsOpen) {
         setSuggestionsOpen(true);
+        setActiveSuggestionIndex(0);
+        return;
+      }
+      if (!suggestionOptions.length) {
         setActiveSuggestionIndex(0);
         return;
       }
@@ -203,13 +208,15 @@ export function Explorer() {
       return;
     }
     if (event.key === "ArrowUp") {
-      if (!suggestionOptions.length) return;
+      if (trimmedQuery.length === 0) return;
       event.preventDefault();
+      if (!suggestionsArmed) setSuggestionsArmed(true);
       if (!suggestionsOpen) {
         setSuggestionsOpen(true);
-        setActiveSuggestionIndex(suggestionOptions.length - 1);
+        setActiveSuggestionIndex(suggestionOptions.length > 0 ? suggestionOptions.length - 1 : -1);
         return;
       }
+      if (!suggestionOptions.length) return;
       setActiveSuggestionIndex(prev => (prev <= 0 ? suggestionOptions.length - 1 : prev - 1));
       return;
     }

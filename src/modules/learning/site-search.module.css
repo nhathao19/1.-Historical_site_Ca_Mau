@@ -70,8 +70,20 @@
   position: relative;
   flex: 1 1 auto;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   min-width: 0;
+}
+
+.inputField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.mobileFlowDropdown {
+  width: 100%;
 }
 
 .inputIcon {
@@ -591,6 +603,16 @@
 
   .controls {
     flex-direction: column;
+  }
+
+  .mobileFlowDropdown {
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    margin-top: 6px;
+    box-shadow: 0 4px 12px rgba(18, 54, 91, 0.1);
   }
 
   .submitBtn,

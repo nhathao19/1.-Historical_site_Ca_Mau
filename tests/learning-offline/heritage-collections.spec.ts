@@ -105,12 +105,22 @@ test("4th Shell nav navigates to /bo-suu-tap and sets aria-current strictly on B
   );
 
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+  const mobileMenuBtn = page.getByRole("button", { name: "Mở menu điều hướng" });
+  const isMobile = await mobileMenuBtn.isVisible();
+  if (isMobile) {
+    await mobileMenuBtn.click();
+  }
+  const nav = page.getByRole("navigation", {
+    name: isMobile ? "Điều hướng di động" : "Điều hướng chính",
+  });
   const collectionsLink = nav.getByRole("link", { name: "Bộ sưu tập" });
   await expect(collectionsLink).toBeVisible();
   await collectionsLink.click();
 
   await expect(page).toHaveURL(/\/bo-suu-tap$/);
+  if (isMobile) {
+    await mobileMenuBtn.click();
+  }
   await expect(nav.getByRole("link", { name: "Bộ sưu tập" })).toHaveAttribute(
     "aria-current",
     "page",

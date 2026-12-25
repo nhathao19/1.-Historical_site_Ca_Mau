@@ -296,10 +296,15 @@ export function SiteSearch() {
   function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (isComposing || event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown") {
-      if (!suggestionOptions.length) return;
+      if (!validSuggestionQuery) return;
       event.preventDefault();
+      if (!suggestionsArmed) setSuggestionsArmed(true);
       if (!suggestionsOpen) {
         setSuggestionsOpen(true);
+        setActiveSuggestionIndex(0);
+        return;
+      }
+      if (!suggestionOptions.length) {
         setActiveSuggestionIndex(0);
         return;
       }
@@ -307,13 +312,15 @@ export function SiteSearch() {
       return;
     }
     if (event.key === "ArrowUp") {
-      if (!suggestionOptions.length) return;
+      if (!validSuggestionQuery) return;
       event.preventDefault();
+      if (!suggestionsArmed) setSuggestionsArmed(true);
       if (!suggestionsOpen) {
         setSuggestionsOpen(true);
-        setActiveSuggestionIndex(suggestionOptions.length - 1);
+        setActiveSuggestionIndex(suggestionOptions.length > 0 ? suggestionOptions.length - 1 : -1);
         return;
       }
+      if (!suggestionOptions.length) return;
       setActiveSuggestionIndex(prev => (prev <= 0 ? suggestionOptions.length - 1 : prev - 1));
       return;
     }
@@ -471,51 +478,53 @@ export function SiteSearch() {
         >
           <div className={styles.controls}>
             <div className={styles.inputWrap}>
-              <span className={styles.inputIcon} aria-hidden="true">
-                <Icon name="search" className="w-5 h-5" />
-              </span>
-              <input
-                ref={inputRef}
-                id="site-search-input"
-                className={styles.input}
-                type="search"
-                role="combobox"
-                name="q"
-                value={input}
-                maxLength={100}
-                autoComplete="off"
-                aria-label="Tên di tích hoặc xã, phường"
-                aria-autocomplete="list"
-                aria-expanded={showDropdown}
-                aria-controls={showDropdown ? listboxId : undefined}
-                aria-activedescendant={activeOption?.id}
-                onFocus={() => {
-                  if (isValidSuggestionQuery(input)) {
-                    setSuggestionsArmed(true);
-                    setSuggestionsOpen(true);
-                  }
-                }}
-                onCompositionStart={() => setIsComposing(true)}
-                onCompositionEnd={e => {
-                  setIsComposing(false);
-                  const next = e.currentTarget.value;
-                  const valid = isValidSuggestionQuery(next);
-                  setInput(next);
-                  setActiveSuggestionIndex(-1);
-                  setSuggestionsArmed(valid);
-                  setSuggestionsOpen(valid);
-                }}
-                onChange={e => {
-                  const next = e.target.value;
-                  const valid = isValidSuggestionQuery(next);
-                  setInput(next);
-                  setActiveSuggestionIndex(-1);
-                  setSuggestionsArmed(valid);
-                  setSuggestionsOpen(valid);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Ví dụ: Đất Mũi, U Minh, Năm Căn…"
-              />
+              <div className={styles.inputField}>
+                <span className={styles.inputIcon} aria-hidden="true">
+                  <Icon name="search" className="w-5 h-5" />
+                </span>
+                <input
+                  ref={inputRef}
+                  id="site-search-input"
+                  className={styles.input}
+                  type="search"
+                  role="combobox"
+                  name="q"
+                  value={input}
+                  maxLength={100}
+                  autoComplete="off"
+                  aria-label="Tên di tích hoặc xã, phường"
+                  aria-autocomplete="list"
+                  aria-expanded={showDropdown}
+                  aria-controls={showDropdown ? listboxId : undefined}
+                  aria-activedescendant={activeOption?.id}
+                  onFocus={() => {
+                    if (isValidSuggestionQuery(input)) {
+                      setSuggestionsArmed(true);
+                      setSuggestionsOpen(true);
+                    }
+                  }}
+                  onCompositionStart={() => setIsComposing(true)}
+                  onCompositionEnd={e => {
+                    setIsComposing(false);
+                    const next = e.currentTarget.value;
+                    const valid = isValidSuggestionQuery(next);
+                    setInput(next);
+                    setActiveSuggestionIndex(-1);
+                    setSuggestionsArmed(valid);
+                    setSuggestionsOpen(valid);
+                  }}
+                  onChange={e => {
+                    const next = e.target.value;
+                    const valid = isValidSuggestionQuery(next);
+                    setInput(next);
+                    setActiveSuggestionIndex(-1);
+                    setSuggestionsArmed(valid);
+                    setSuggestionsOpen(valid);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ví dụ: Đất Mũi, U Minh, Năm Căn…"
+                />
+              </div>
               <SearchSuggestions
                 listboxId={listboxId}
                 open={showDropdown}
@@ -525,6 +534,7 @@ export function SiteSearch() {
                 loading={liveSuggestions.loading}
                 error={liveSuggestions.error}
                 showEmpty={!liveSuggestions.loading && !liveSuggestions.error}
+                dropdownClassName={styles.mobileFlowDropdown}
                 onSelect={handleSelectSuggestion}
                 onHover={setActiveSuggestionIndex}
               />
