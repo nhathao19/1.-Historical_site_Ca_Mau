@@ -18,6 +18,8 @@ export function Explorer() {
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const status = useRef<HTMLElement>(null);
+  const pendingFocus = useRef<"panel" | "search" | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     withRequestDeadline(controller.signal, EXPLORER_TIMEOUT_MS, signal => catalog(signal)).then(result => {
@@ -32,22 +34,41 @@ export function Explorer() {
     return () => controller.abort();
   }, [attempt]);
 
-  if (!data) return <section className="notice panel" role="status">{error || "Đang đối chiếu địa giới…"}
-    {error && <button className="action" onClick={() => { setError(""); setAttempt(n => n + 1); }}>Thử lại</button>}
+  const current = data?.rows.find(row => row.slug === slug);
+  const currentId = current?.id;
+  useEffect(() => {
+    const intent = pendingFocus.current;
+    if (!data || !intent) return;
+    if (intent === "panel" && currentId) {
+      pendingFocus.current = null;
+      panel.current?.focus({ preventScroll: true });
+      if (matchMedia("(max-width: 800px)").matches) panel.current?.scrollIntoView({ block: "nearest" });
+    } else if (intent === "search" && !currentId) {
+      pendingFocus.current = null;
+      search.current?.focus({ preventScroll: true });
+    }
+  }, [data, currentId]);
+
+  if (!data) return <section ref={status} className="notice panel" role="status" tabIndex={-1}>{error || "Đang đối chiếu địa giới…"}
+    {error && <button className="action" onClick={() => {
+      setError(""); setAttempt(n => n + 1); status.current?.focus({ preventScroll: true });
+    }}>Thử lại</button>}
   </section>;
-  const current = data.rows.find(row => row.slug === slug);
   const filtered = data.rows.filter(row => fold(row.name).includes(fold(query)))
     .sort((a, b) => b.publishedSiteCount - a.publishedSiteCount || a.name.localeCompare(b.name, "vi"));
   function choose(row?: Commune) {
+    const sameTarget = (row?.id ?? undefined) === currentId;
     const url = new URL(window.location.href);
     if (row) url.searchParams.set("xa", row.slug);
     else url.searchParams.delete("xa");
     window.history.replaceState(null, "", url);
-    requestAnimationFrame(() => {
+    if (sameTarget) {
       const target = row ? panel.current : search.current;
       target?.focus({ preventScroll: true });
-      if (matchMedia("(max-width: 800px)").matches) panel.current?.scrollIntoView({ block: "nearest" });
-    });
+      if (row && matchMedia("(max-width: 800px)").matches) panel.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    pendingFocus.current = row ? "panel" : "search";
   }
   return <div className="workspace">
     <BoundaryMap data={data} current={current} choose={choose}/>
@@ -82,6 +103,7 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
   const [request, setRequest] = useState({ cursor: "" });
   const [phase, setPhase] = useState<"loading" | "done" | "error">("loading");
   const [errorText, setErrorText] = useState("");
+  const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ limit: "20" });
@@ -130,7 +152,7 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
         <span><strong>{site.name}</strong>{site.introduction && <span>{site.introduction}</span>}</span>
         <Icon name="next"/>
       </Link>)}
-      <div role="status" className="feedback">
+      <div ref={feedback} role="status" className="feedback" tabIndex={-1}>
         {phase === "loading" && "Đang tải di tích…"}
         {phase === "error" && (errorText || "Không thể tải danh sách di tích.")}
         {phase === "done" && !page?.items.length && <div className="notice">
@@ -140,6 +162,7 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
         {phase !== "loading" && (phase === "error" || page?.nextCursor) &&
           <button className="action" onClick={() => {
             setErrorText(""); setPhase("loading"); setRequest({ cursor: page?.nextCursor ?? "" });
+            feedback.current?.focus({ preventScroll: true });
           }}>{phase === "error" ? "Thử lại" : "Xem thêm"}</button>}
       </div>
     </div>

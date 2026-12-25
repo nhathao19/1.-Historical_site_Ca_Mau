@@ -19,6 +19,14 @@ test("join by exact codes independent of row order, with multipart features", ()
   expect(fold("Phường Bạc Liêu")).toBe("phuong bac lieu");
 });
 
+test("fold normalizes Vietnamese diacritics, case, NFD, đ/d, and collapses internal whitespace", () => {
+  expect(fold("  Xã   ĐẤT\t\tMŨI  ")).toBe("xa dat mui");
+  expect(fold("Phường\u00a0\u00a0Bạc\n\tLiêu")).toBe("phuong bac lieu");
+  expect(fold("Đầm   Dơi")).toBe("dam doi");
+  expect(fold("Xã\tĐất\u0301   Mũi".normalize("NFD"))).toBe("xa dat mui");
+  expect(fold("   ")).toBe("");
+});
+
 test.each(["row", "duplicate", "code", "version", "name", "feature", "island", "count"])("block mismatch %s", issue => {
   const { rows, geo } = snapshot();
   if (issue === "row") rows.pop();

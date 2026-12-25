@@ -57,7 +57,7 @@ export async function catalog(signal: AbortSignal) {
 }
 
 export function fold(value: string) {
-  return value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+  return value.trim().replace(/\s+/g, " ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
 }
 
 export function safeMedia(value: string | null) {
