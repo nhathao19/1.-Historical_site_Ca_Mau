@@ -1,8 +1,9 @@
+import { visibleArticle, type Article } from "./article";
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client";
 import { cleanupMedia, safeCleanupError, type ObjectRemoval } from "../media/cleanup";
 import { mediaUrl, DeliveryUnavailable } from "../media/delivery";
-import { adminFilters, createInput, patchInput, SiteError, slugCandidate } from "./admin-input";
+import { invalid, adminFilters, createInput, patchInput, SiteError, slugCandidate } from "./admin-input";
 import { nextCursor } from "./public-page";
 
 type Tx = Prisma.TransactionClient;
@@ -48,7 +49,7 @@ export function adminDetail(db: PrismaClient, id: string) {
 // Read related rows sequentially on the same transaction connection.
 async function readDetail(tx: Tx, id: string) {
   const site = await tx.site.findUnique({
-    where: { id }, select: { ...summary, address: true, educationalValue: true },
+    where: { id }, select: { ...summary, article: true, address: true, educationalValue: true },
   });
   if (!site) throw missing();
   const milestones = await tx.siteMilestone.findMany({
@@ -64,7 +65,7 @@ async function readDetail(tx: Tx, id: string) {
     },
   });
   return { data: {
-    ...site, milestones,
+    ...site, milestones, ...visibleArticle(site.article, milestones, media.filter(m => m.status === "READY" && !m.objectDeletedAt)),
     media: media.map(({ objectKey, mediaType, sizeBytes, lastStorageError, ...item }) => ({
       ...item, type: mediaType,
       sizeBytes: sizeBytes <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(sizeBytes) : sizeBytes.toString(),
@@ -96,6 +97,21 @@ export async function lockLiveSite(tx: Tx, id: string) {
 
 type Milestones = ReturnType<typeof createInput>["milestones"];
 
+async function saveArticle(tx: Tx, id: string, article?: Article) {
+  const site = await tx.site.findUniqueOrThrow({ where: { id }, select: { article: true } });
+  if (!article && !site.article) return;
+  const points = await tx.siteMilestone.findMany({ where: { siteId: id }, select: { id: true } });
+  const media = await tx.siteMedia.findMany({ where: { siteId: id, status: "READY", objectDeletedAt: null },
+    select: { id: true, mediaType: true } });
+  const next = visibleArticle(article ?? site.article, points, media).article!;
+  if (article && (next.placements.length !== article.placements.length ||
+      next.placements.some((p, i) => p.target !== article.placements[i].target ||
+        (p.target === "hero" && !media.some(m => m.id === p.mediaId && m.mediaType === "IMAGE"))))) {
+    invalid("article", "Tư liệu hoặc vị trí không hợp lệ. Hãy kiểm tra tệp sẵn sàng của di tích.");
+  }
+  await tx.site.update({ where: { id }, data: { article: next } });
+}
+
 async function insertMilestones(tx: Tx, siteId: string, milestones: Milestones) {
   if (milestones?.length) {
     await tx.siteMilestone.createMany({ data: milestones.map(m => ({ ...m, siteId })) });
@@ -114,7 +130,9 @@ export async function createSite(db: PrismaClient, input: ReturnType<typeof crea
         skipDuplicates: true,
       });
       if (!created.count) continue;
+      if (input.milestones?.some(m => m.id)) invalid("milestones", "Mốc mới chưa có mã.");
       await insertMilestones(tx, id, input.milestones);
+      if (input.article) await saveArticle(tx, id, input.article);
       return readDetail(tx, id);
     }
     throw new SiteError(409, "SLUG_CONFLICT", "Đường dẫn đã được sử dụng. Vui lòng chọn đường dẫn khác.");
@@ -132,9 +150,14 @@ export async function patchSite(db: PrismaClient, id: string, input: ReturnType<
       select: { id: true },
     });
     if (input.milestones !== undefined) {
+      // Retain validated UUIDs across the atomic replacement, including order swaps.
+      const ids = input.milestones.flatMap(m => m.id ? [m.id] : []);
+      if (ids.length && await tx.siteMilestone.count({ where: { siteId: id, id: { in: ids } } }) !== ids.length)
+        invalid("milestones", "Mã mốc trùng hoặc không thuộc di tích.");
       await tx.siteMilestone.deleteMany({ where: { siteId: id } });
       await insertMilestones(tx, id, input.milestones);
     }
+    if (input.article || input.milestones) await saveArticle(tx, id, input.article);
     return readDetail(tx, id);
   }, { isolationLevel: "RepeatableRead" });
 }

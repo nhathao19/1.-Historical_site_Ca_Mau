@@ -1,3 +1,4 @@
+import { visibleArticle } from "./article";
 import type { PrismaClient } from "../../generated/prisma/client";
 import { mediaUrl } from "../media/delivery";
 import { nextCursor, readPage } from "./public-page";
@@ -43,22 +44,22 @@ export async function siteDetail(db: PrismaClient, slug: string, origin?: string
   const row = await db.site.findUnique({
     where: { slug, deletedAt: null, commune: { isActive: true } },
     select: {
-      ...summary, address: true, educationalValue: true,
+      ...summary, article: true, address: true, educationalValue: true,
       commune: { select: { slug: true, name: true } },
       milestones: {
         orderBy: { sortOrder: "asc" },
         select: { id: true, sortOrder: true, dateLabel: true, title: true, description: true },
       },
       media: {
-        where: { status: "READY" }, orderBy: mediaOrder,
+        where: { status: "READY", objectDeletedAt: null }, orderBy: mediaOrder,
         select: { id: true, mediaType: true, objectKey: true, altText: true, displayOrder: true },
       },
     },
   });
   if (!row) return null;
-  const { media, ...site } = row;
+  const { media, article, ...site } = row;
   return { data: {
-    ...site,
+    ...site, ...visibleArticle(article, site.milestones, media),
     media: media.map(({ id, mediaType, objectKey, altText, displayOrder }) => ({
       id, type: mediaType, url: mediaUrl(origin, objectKey), altText, displayOrder,
     })),

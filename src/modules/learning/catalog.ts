@@ -10,6 +10,7 @@ export type Card = { id: string; name: string; slug: string; introduction: strin
 export type SiteList = { commune: Pick<Commune, "id" | "name" | "slug">; items: Card[]; nextCursor: string | null };
 export type Site = Omit<Card, "coverImageUrl"> & {
   commune: Pick<Commune, "name" | "slug">;
+  article?: import("../sites/article").Article;
   address: string | null; educationalValue: string | null;
   milestones: { id: string; sortOrder: number; dateLabel: string | null; title: string; description: string | null }[];
   media: { id: string; type: "IMAGE" | "VIDEO"; url: string; altText: string | null; displayOrder: number }[];

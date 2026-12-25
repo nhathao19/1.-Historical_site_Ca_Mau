@@ -128,3 +128,8 @@
     & .fileRow .danger { margin-left: 0; }
   }
 }
+
+.office .layoutTitle { margin-top: 26px; }
+.office .placement :is(img, video) { width: 128px; max-width: 100%; height: 88px; object-fit: contain; background: #123a70; border-radius: 8px; }
+.office .placement .bar strong { flex: 1 1 120px; }
+.office .placement select { min-width: 0; max-width: 100%; }
