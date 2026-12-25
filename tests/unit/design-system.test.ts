@@ -12,14 +12,14 @@ const designDoc = readFileSync("docs/DESIGN.md", "utf8");
 describe("A-15.1 design tokens and visual layout source checks", () => {
   test("learning.css declares approved Stitch palette, spacing, radius, and local font stacks", () => {
     for (const token of [
-      "--canvas: #FAF7F0",
-      "--paper: #FFFFFF",
-      "--navy: #12365B",
-      "--primary: #1466B8",
-      "--gold: #D7A23A",
-      "--accent: #C32635",
-      "--text: #1C1C18",
-      "--line: #C9C6C0",
+      "--canvas: var(--color-surface, #FAF7F0)",
+      "--paper: var(--color-surface-container-lowest, #FFFFFF)",
+      "--navy: var(--color-primary, #12365B)",
+      "--primary: var(--color-secondary, #1466B8)",
+      "--gold: var(--color-tertiary, #D7A23A)",
+      "--accent: var(--color-accent, #C32635)",
+      "--text: var(--color-on-surface, #1C1C18)",
+      "--line: var(--color-outline-variant, #C9C6C0)",
       "--font-serif: \"Noto Serif\", Georgia, \"Times New Roman\", serif",
       "--font-sans: \"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", Arial, sans-serif",
     ]) {
@@ -47,6 +47,18 @@ describe("A-15.1 design tokens and visual layout source checks", () => {
     }
     expect(globalsCss).toContain(".paper-grain");
     expect(globalsCss).toMatch(/@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/);
+  });
+
+  test("dark theme overrides the shared semantic colors without changing the Stitch light defaults", () => {
+    const dark = globalsCss.match(/html\[data-theme="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+    for (const token of [
+      "--color-surface: #101C2C", "--color-surface-container-lowest: #142337",
+      "--color-on-surface: #F4F7FB", "--color-on-surface-variant: #CBD5E1",
+      "--color-primary: #B6D8FF", "--color-secondary: #80B9FF",
+      "--color-accent: #FF8291", "--color-tertiary: #F1C15C",
+      "--color-mangrove: #65D6C3", "--color-purple: #C6B2FF",
+    ]) expect(dark).toContain(token);
+    expect(dark).toContain("color-scheme: dark");
   });
 
   test("stylesheets contain zero remote font or CDN requests", () => {

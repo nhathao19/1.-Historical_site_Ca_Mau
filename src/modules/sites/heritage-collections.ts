@@ -114,13 +114,28 @@ export const HERITAGE_COLLECTION_REGISTRY: HeritageCollectionRegistry = {
     source:
       "https://baocamau.vn/don-nhan-bang-xep-hang-di-tich-kien-truc-nghe-thuat-quoc-gia-dinh-tan-hung-va-thien-hau-cung-a62675.html",
   },
-  // 1 Di tích cấp tỉnh (kiến trúc) — DUKE-verified
+  // 3 Di tích cấp tỉnh — DUKE-verified
   "nha-cong-tu-bac-lieu": {
     rank: "provincial",
     theme: "architecture",
     rankNote: "QĐ 723/QĐ-UBND (18/04/2019)",
     source:
       "https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/nh%C3%A0-c%C3%B4ng-t%E1%BB%AD-b%E1%BA%A1c-li%C3%AAu-nh%C3%A0-s%E1%BB%91-15",
+  },
+  "can-cu-tinh-uy-lung-la-nha-the": {
+    rank: "provincial",
+    theme: "history",
+    rankNote: "QĐ 373/QĐ-UBND (11/06/2007)",
+    source:
+      "https://sites.google.com/site/banquanlyditichtinhcamau/di-t%C3%ADch-%C4%91%C3%A3-x%E1%BA%BFp-h%E1%BA%A1ng/c%C4%83n-c%E1%BB%A9-t%E1%BB%89nh-%E1%BB%A7y-t%E1%BA%A1i-lung-l%C3%A1-nh%C3%A0-th%E1%BB%83",
+  },
+  "dia-diem-thanh-lap-luc-luong-thanh-nien-xung-phong-ca-mau": {
+    rank: "provincial",
+    theme: "history",
+    rankNote: "QĐ 1689/QĐ-UBND (21/09/2023)",
+    source: "https://congbao.camau.gov.vn/?num=2652",
+    themeSource:
+      "https://www.camauditich.edu.vn/di-t%C3%ADch-c%E1%BA%A5p-t%E1%BB%89nh-84/55-%C4%91%E1%BB%8Ba-%C4%91i%E1%BB%83m-th%C3%A0nh-l%E1%BA%ADp-l%E1%BB%B1c-l%C6%B0%E1%BB%A3ng-thanh-ni%C3%AAn-xung-phong-t%E1%BB%89nh-c%C3%A0-mau",
   },
   // 3 Di tích chưa phân loại cấp hiện hành — DUKE-verified themeSource only
   "khu-luu-niem-nhac-si-cao-van-lau": {

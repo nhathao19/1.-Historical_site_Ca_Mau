@@ -7,6 +7,77 @@ import type { Boundaries, Catalog, Commune } from "./catalog";
 import { Icon } from "./shell";
 import { mapLabels } from "./map-labels";
 
+type MapThemePalette = {
+  hoverFill: string;
+  landFills: [string, string, string, string, string];
+  lineColor: string;
+  selectedFill: string;
+  selectedEdge: string;
+  background: string;
+};
+
+const LIGHT_MAP_PALETTE: MapThemePalette = {
+  hoverFill: "#f4c44d",
+  landFills: ["#88b69d", "#a6c7a4", "#71a69a", "#b8cfa0", "#84b7a7"],
+  lineColor: "#faf7f0",
+  selectedFill: "#c32635",
+  selectedEdge: "#871c2c",
+  background: "#f0ede6",
+};
+
+const DARK_MAP_PALETTE: MapThemePalette = {
+  hoverFill: "#f1c15c",
+  landFills: ["#1f4f5c", "#265c5d", "#1d4561", "#2c5f57", "#214d63"],
+  lineColor: "#5c85a8",
+  selectedFill: "#ff8291",
+  selectedEdge: "#ffd1d6",
+  background: "#132438",
+};
+
+function getMapPalette(isDark: boolean): MapThemePalette {
+  return isDark ? DARK_MAP_PALETTE : LIGHT_MAP_PALETTE;
+}
+
+function buildLandFillExpression(palette: MapThemePalette) {
+  return [
+    "case",
+    ["boolean", ["feature-state", "hover"], false],
+    palette.hoverFill,
+    [
+      "match",
+      ["%", ["to-number", ["get", "code"]], 5],
+      0, palette.landFills[0],
+      1, palette.landFills[1],
+      2, palette.landFills[2],
+      3, palette.landFills[3],
+      palette.landFills[4],
+    ],
+  ] as unknown as string;
+}
+
+function isDarkThemeActive(): boolean {
+  return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
+}
+
+function applyMapPalette(map: MapLibre, isDark: boolean) {
+  const palette = getMapPalette(isDark);
+  if (map.getLayer("bg")) {
+    map.setPaintProperty("bg", "background-color", palette.background);
+  }
+  if (map.getLayer("land")) {
+    map.setPaintProperty("land", "fill-color", buildLandFillExpression(palette));
+  }
+  if (map.getLayer("lines")) {
+    map.setPaintProperty("lines", "line-color", palette.lineColor);
+  }
+  if (map.getLayer("selected")) {
+    map.setPaintProperty("selected", "fill-color", palette.selectedFill);
+  }
+  if (map.getLayer("edge")) {
+    map.setPaintProperty("edge", "line-color", palette.selectedEdge);
+  }
+}
+
 function extent(geo: Boundaries, code?: string): [number, number, number, number] {
   let west = 180, south = 90, east = -180, north = -90;
   for (const { properties, geometry } of geo.features) {
@@ -54,6 +125,7 @@ export function BoundaryMap({ data, current, choose }: {
       if (disposed) return;
       lib.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
       const lookup = new Map(data.rows.map(row => [row.sourceCode, row]));
+      const initialPalette = getMapPalette(isDarkThemeActive());
       const instance = new lib.Map({
         container: node, attributionControl: false, dragRotate: false, pitchWithRotate: false,
         maxZoom: 15, minZoom: 5, renderWorldCopies: false,
@@ -62,16 +134,15 @@ export function BoundaryMap({ data, current, choose }: {
         style: {
           version: 8, sources: { areas: { type: "geojson", data: data.geo, tolerance: 0, promoteId: "code" } },
           layers: [
+            { id: "bg", type: "background", paint: { "background-color": initialPalette.background } },
             { id: "land", type: "fill", source: "areas", paint: {
-              "fill-color": ["case", ["boolean", ["feature-state", "hover"], false], "#f4c44d",
-                ["match", ["%", ["to-number", ["get", "code"]], 5], 0, "#92b493", 1, "#aec39b",
-                  2, "#7da790", 3, "#c1cf9a", "#94b99e"]],
+              "fill-color": buildLandFillExpression(initialPalette) as never,
             } },
-            { id: "lines", type: "line", source: "areas", paint: { "line-color": "#fdfbea", "line-width": 1.35 } },
+            { id: "lines", type: "line", source: "areas", paint: { "line-color": initialPalette.lineColor, "line-width": 1.35 } },
             { id: "selected", type: "fill", source: "areas", filter: ["==", "code", ""],
-              paint: { "fill-color": "#c52b36" } },
+              paint: { "fill-color": initialPalette.selectedFill } },
             { id: "edge", type: "line", source: "areas", filter: ["==", "code", ""],
-              paint: { "line-color": "#871c2c", "line-width": 2 } },
+              paint: { "line-color": initialPalette.selectedEdge, "line-width": 2 } },
           ],
         },
       });
@@ -132,6 +203,25 @@ export function BoundaryMap({ data, current, choose }: {
     map.fitBounds(extent(data.geo, code), { padding: code ? 57 : 30, duration: 0, maxZoom: 13 });
     return () => { map.off("idle", settled); };
   }, [data, code, state]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || state !== "ready") return;
+    applyMapPalette(map, isDarkThemeActive());
+    const themeObserver = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.type === "attributes" && mutation.attributeName === "data-theme") {
+          applyMapPalette(map, isDarkThemeActive());
+          break;
+        }
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => themeObserver.disconnect();
+  }, [state]);
 
   return <section className="atlas" aria-label="Bản đồ địa giới Cà Mau" data-state={state}>
     <div ref={host} className="mapHost"/>

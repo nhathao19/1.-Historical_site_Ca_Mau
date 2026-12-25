@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/modules/learning/theme-toggle";
 import Link from "next/link";
 import { MuseumMark } from "../museum";
 import styles from "../admin.module.css";
@@ -15,7 +16,10 @@ export default async function LoginPage() {
           <span>Bảo tàng số <b>Cà Mau</b></span>
         </div>
         <div className={styles.credentials}>
-          <span className={styles.kicker}>Không gian biên tập</span>
+          <header className={styles.loginHeader}>
+            <span className={styles.kicker}>Không gian biên tập</span>
+            <ThemeToggle/>
+          </header>
           <h1>Đăng nhập</h1>
           <p>Dành cho quản trị viên hệ thống.</p>
           <AuthForm operation="login" />

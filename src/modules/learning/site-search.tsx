@@ -408,6 +408,21 @@ export function SiteSearch() {
   const visibleItems = filteredItems.slice(0, visibleCount);
   const hasMore = visibleCount < filteredItems.length;
 
+  function themeChipClass(theme: HeritageTheme | undefined): string {
+    switch (theme) {
+      case "history":
+        return styles.themeHistory;
+      case "culture":
+        return styles.themeCulture;
+      case "architecture":
+        return styles.themeArchitecture;
+      case "person":
+        return styles.themePerson;
+      default:
+        return styles.resultThemeFallback;
+    }
+  }
+
   function renderResultCard(item: SearchItem) {
     const meta = enrichment.bySlug.get(item.slug);
     const themeLabel = meta?.themeLabel ?? THEME_FALLBACK_LABEL;
@@ -422,7 +437,7 @@ export function SiteSearch() {
           </div>
           <div className={styles.resultContent}>
             <div className={styles.resultMetaRow}>
-              <span className={meta ? styles.resultTheme : styles.resultThemeFallback}>
+              <span className={`${styles.resultThemeBadge} ${themeChipClass(meta?.theme)}`}>
                 {themeLabel}
               </span>
               <span className={styles.resultCommune}>• {item.commune.name}</span>

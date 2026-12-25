@@ -87,6 +87,21 @@ function heroCaptionMeta(item: HeritageCollectionItem): string {
   return item.commune.name;
 }
 
+function themeBadgeClass(theme: HeritageTheme, stylesObj: typeof styles): string {
+  switch (theme) {
+    case "history":
+      return stylesObj.themeHistory;
+    case "culture":
+      return stylesObj.themeCulture;
+    case "architecture":
+      return stylesObj.themeArchitecture;
+    case "person":
+      return stylesObj.themePerson;
+    default:
+      return stylesObj.themeLabelMuted;
+  }
+}
+
 export function HeritageCollections() {
   const searchParams = useSearchParams();
   const initialFilters: FilterState = {
@@ -406,11 +421,7 @@ export function HeritageCollections() {
                     <div className={styles.body}>
                       <div className={styles.badges}>
                         <span
-                          className={
-                            item.theme === "unclassified"
-                              ? styles.themeLabelMuted
-                              : styles.themeLabel
-                          }
+                          className={`${styles.themeBadge} ${themeBadgeClass(item.theme, styles)}`}
                         >
                           {item.themeLabel}
                         </span>

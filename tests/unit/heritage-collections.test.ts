@@ -23,6 +23,8 @@ const EXPECTED_REGISTRY_SLUGS = [
   "ben-vam-lung",
   "cai-nhuc-tan-thanh",
   "can-cu-cai-chanh",
+  "can-cu-tinh-uy-lung-la-nha-the",
+  "dia-diem-thanh-lap-luc-luong-thanh-nien-xung-phong-ca-mau",
   "dinh-tan-hung-bac-lieu",
   "dinh-than-tan-thanh",
   "khu-luu-niem-nhac-si-cao-van-lau",
@@ -115,7 +117,7 @@ afterEach(() => {
 });
 
 describe("HERITAGE_COLLECTION_REGISTRY", () => {
-  test("seeds exact 12 verified heritage slugs (3 special + 5 national + 1 provincial + 3 rank-unclassified)", () => {
+  test("seeds exact 14 verified heritage slugs (3 special + 5 national + 3 provincial + 3 rank-unclassified)", () => {
     expect(Object.keys(HERITAGE_COLLECTION_REGISTRY).sort()).toEqual(EXPECTED_REGISTRY_SLUGS);
 
     const byRank = { special: 0, national: 0, provincial: 0, unclassified: 0 };
@@ -136,7 +138,7 @@ describe("HERITAGE_COLLECTION_REGISTRY", () => {
       }
     }
 
-    expect(byRank).toEqual({ special: 3, national: 5, provincial: 1, unclassified: 3 });
+    expect(byRank).toEqual({ special: 3, national: 5, provincial: 3, unclassified: 3 });
   });
 
   test("returns null for unregistered and prototype slugs", () => {

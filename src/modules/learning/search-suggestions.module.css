@@ -7,7 +7,7 @@
   background: var(--color-surface-container-lowest, #FFFFFF);
   border: 1px solid var(--color-outline-variant, #C9C6C0);
   border-radius: 6px;
-  box-shadow: 0 10px 24px rgba(18, 54, 91, 0.14);
+  box-shadow: var(--theme-shadow-hover, 0 10px 24px rgba(18, 54, 91, 0.14));
   overflow: hidden;
   max-height: 360px;
   overflow-y: auto;
@@ -124,8 +124,8 @@
 }
 
 .error {
-  color: #7A1822;
-  background: #FBF1F2;
+  color: var(--theme-error-text, #7A1822);
+  background: var(--theme-error-bg, #FBF1F2);
 }
 
 @media (prefers-reduced-motion: reduce) {

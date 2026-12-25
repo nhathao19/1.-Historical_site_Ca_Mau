@@ -1,8 +1,8 @@
 export function MuseumMark() {
   return <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect width="40" height="40" rx="4" fill="#FAF7F0"/>
-    <path d="M12 22V14L20 9L28 14V22" stroke="#12365B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="20" cy="17" r="2.5" fill="#C32635"/>
+    <rect width="40" height="40" rx="4" fill="var(--color-surface)"/>
+    <path d="M12 22V14L20 9L28 14V22" stroke="var(--color-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="20" cy="17" r="2.5" fill="var(--color-accent)"/>
   </svg>;
 }
 
