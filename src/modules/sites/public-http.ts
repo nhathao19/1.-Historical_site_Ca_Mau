@@ -1,5 +1,6 @@
 import { createClient } from "../../server/persistence/prisma";
 import { DeliveryUnavailable } from "../media/delivery";
+import { CollectionError } from "./heritage-collections";
 import { InvalidPage } from "./public-page";
 import { SearchError } from "./public-search";
 
@@ -21,6 +22,9 @@ export async function publicQuery(read: (db: Db) => Promise<unknown>) {
     return result === null ? missing() : Response.json(result, { headers });
   } catch (error) {
     if (error instanceof SearchError) {
+      return failure(error.status, error.code, error.message);
+    }
+    if (error instanceof CollectionError) {
       return failure(error.status, error.code, error.message);
     }
     if (error instanceof InvalidPage) {

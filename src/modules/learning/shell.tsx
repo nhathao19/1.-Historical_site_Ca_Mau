@@ -7,6 +7,7 @@ const paths = {
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   pin: "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  collection: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z",
   next: "m9 5 7 7-7 7", back: "M21 12H3m7-7-7 7 7 7",
   center: "M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5",
   plus: "M5 12h14M12 5v14", minus: "M5 12h14",
@@ -21,13 +22,16 @@ export function Shell({
   children,
   tradition = false,
   search = false,
+  collections = false,
 }: {
   children: React.ReactNode;
   tradition?: boolean;
   search?: boolean;
+  collections?: boolean;
 }) {
-  const isMap = !tradition && !search;
-  const isSearch = search && !tradition;
+  const isMap = !tradition && !search && !collections;
+  const isSearch = search && !tradition && !collections;
+  const isCollections = collections && !tradition && !search;
   return <div className="learn">
     <a className="skip" href="#noi-dung">Đến nội dung</a>
     <header><div className="frame mast">
@@ -43,6 +47,7 @@ export function Shell({
         <Link aria-current={isMap ? "page" : undefined} href="/"><Icon name="map"/> Bản đồ di tích</Link>
         <Link aria-current={isSearch ? "page" : undefined} href="/tim-kiem"><Icon name="search"/> Tìm di tích</Link>
         <Link aria-current={tradition ? "page" : undefined} href="/truyen-thong"><Icon name="book"/> Truyền thống</Link>
+        <Link aria-current={isCollections ? "page" : undefined} href="/bo-suu-tap"><Icon name="collection"/> Bộ sưu tập</Link>
       </nav>
     </div></header>
     <main id="noi-dung" className="frame">{children}</main>
