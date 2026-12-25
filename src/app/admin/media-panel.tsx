@@ -31,7 +31,8 @@ export async function putFile(intent: Intent, file: File) {
   }
 }
 
-export function MediaPanel({ site, busy, lock, onDraft }: {
+export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
+  onRefresh: (items: Media[]) => void;
   site: Detail; busy: boolean; lock: (value: boolean) => void; onDraft: (value: boolean) => void;
 }) {
   const drafts = useRef(new Set<string>());
@@ -59,6 +60,7 @@ export function MediaPanel({ site, busy, lock, onDraft }: {
     } finally {
       try {
         const fresh = (await detail(site.id)).media;
+        onRefresh(fresh);
         // A refresh for one file must not replace an unsaved draft on another.
         setItems(fresh.map(file => drafts.current.has(file.id) ? items.find(m => m.id === file.id) ?? file : file));
       }

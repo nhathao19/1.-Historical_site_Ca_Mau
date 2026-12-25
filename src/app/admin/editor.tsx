@@ -1,3 +1,5 @@
+import { arrange, type Article } from "@/modules/sites/article";
+import { ArticleEditor } from "./article-editor";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, checkVersion, detail, pointsPayload, problem, sessionEnded, sites, type Area, type Detail,
   type DraftPoint, type Problem } from "./client";
@@ -11,8 +13,12 @@ type Props = {
 
 export function Editor({ areas, site, change, onDirty }: Props) {
   const [points, setPoints] = useState<DraftPoint[]>(() => site?.milestones.map(m => ({
-    key: m.id, title: m.title, description: m.description ?? "", dateLabel: m.dateLabel ?? "", sortOrder: String(m.sortOrder),
+    id: m.id, key: m.id, title: m.title, description: m.description ?? "", dateLabel: m.dateLabel ?? "", sortOrder: String(m.sortOrder),
   })) ?? []);
+  const [layout, setLayout] = useState<Article | undefined>();
+  const [media, setMedia] = useState(site?.media ?? []);
+  const ready = media.filter(m => m.status === "READY" && !m.objectDeletedAt);
+  const article = arrange(layout ?? site?.article ?? { sections: [], placements: [] }, ready, points);
   const [changedPoints, setChangedPoints] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [mediaDirty, setMediaDirty] = useState(false);
@@ -57,6 +63,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
     setBusy(true); setError(undefined);
     try {
       const payload = {
+        ...(layout ? { article } : {}),
         name: text("name"), communeId: text("communeId"),
         ...(!site && text("slug") ? { slug: text("slug") } : {}),
         address: text("address") || null, introduction: text("introduction") || null,
@@ -87,7 +94,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
     <div className="editorGrid">
       <form className="sheet editForm" onSubmit={submit} onChange={() => { onDirty(); setDirty(true); }}>
         {error && <div tabIndex={-1} role="alert" ref={banner}>
-          {error.message}
+          {error.message}{field("article")}{field("milestones")}
           {stale && <p>Bản nháp vẫn còn. Hãy sao chép nội dung cần giữ trước khi tải lại.</p>}
           {site && <button type="button" disabled={busy} onClick={reload}>Tải lại di tích</button>}
         </div>}
@@ -104,12 +111,18 @@ export function Editor({ areas, site, change, onDirty }: Props) {
               maxLength={240} placeholder="Để trống để tự tạo"/>{field("slug")}</label>
           </div>
           <label>Địa chỉ<input name="address" defaultValue={site?.address ?? ""}/>{field("address")}</label>
-          <label>Giới thiệu<textarea rows={4} name="introduction" defaultValue={site?.introduction ?? ""}/>{field("introduction")}</label>
+          <label>Giới thiệu (đoạn dẫn)<textarea rows={4} name="introduction" defaultValue={site?.introduction ?? ""}/>{field("introduction")}</label>
           <label>Giá trị giáo dục<textarea rows={4} name="educationalValue" defaultValue={site?.educationalValue ?? ""}/>
             {field("educationalValue")}</label>
         </fieldset>
         <fieldset disabled={busy || !!site?.deletedAt}>
+          <ArticleEditor article={article} points={points} media={ready} update={next => {
+            onDirty(); setDirty(true); setLayout(next);
+          }}/>
+        </fieldset>
+        <fieldset disabled={busy || !!site?.deletedAt}>
           <legend>Mốc lịch sử</legend>
+          <p className="hint">Xóa mốc sẽ chuyển tư liệu của mốc về cuối bài.</p>
           <p className="hint">Mốc có số thứ tự nhỏ hơn sẽ hiện trước. Mỗi mốc cần một số riêng.</p>
           {points.map((point, i) => {
             const edit = (patch: Partial<DraftPoint>) => revise(points.map((item, index) => index === i ? { ...item, ...patch } : item));
@@ -145,7 +158,7 @@ export function Editor({ areas, site, change, onDirty }: Props) {
       </form>
       <aside className="sheet mediaPanel">
         <h3>Ảnh và video</h3>
-        {site ? <MediaPanel site={site} busy={busy} lock={setBusy} onDraft={value => { setMediaDirty(value); onDirty(); }}/> : <p className="hint">Lưu di tích trước để tải tư liệu lên.</p>}
+        {site ? <MediaPanel onRefresh={setMedia} site={site} busy={busy} lock={setBusy} onDraft={value => { setMediaDirty(value); onDirty(); }}/> : <p className="hint">Lưu di tích trước để tải tư liệu lên.</p>}
       </aside>
     </div>
   </>;

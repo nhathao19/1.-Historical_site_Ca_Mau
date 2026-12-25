@@ -1,3 +1,4 @@
+import { safeSource, type Article } from "./article";
 import { createHash } from "node:crypto";
 import { readPage } from "./public-page";
 
@@ -50,7 +51,7 @@ function milestones(raw: unknown) {
   const orders = new Set<number>();
   return raw.map((entry, i) => {
     const path = "milestones." + i;
-    const row = object(entry, ["dateLabel", "title", "description", "sortOrder"], path);
+    const row = object(entry, ["id", "dateLabel", "title", "description", "sortOrder"], path);
     const order = row.sortOrder;
     if (typeof order !== "number" || !Number.isInteger(order) || order < 0 ||
         order > 2147483647 || orders.has(order)) {
@@ -58,6 +59,7 @@ function milestones(raw: unknown) {
     }
     orders.add(order);
     return {
+      ...(row.id === undefined ? {} : { id: uuid(row.id, path + ".id") }),
       sortOrder: order, title: required(row.title, path + ".title"),
       dateLabel: optional(row.dateLabel, path + ".dateLabel", 80),
       description: optional(row.description, path + ".description"),
@@ -76,12 +78,13 @@ export function slugCandidate(base: string, index: number) {
 }
 
 const content = ["introduction", "address", "educationalValue"] as const;
-const allowed = ["name", "communeId", "milestones", ...content];
+const allowed = ["article", "name", "communeId", "milestones", ...content];
 
 function changes(row: Record<string, unknown>) {
   const fields: Partial<Record<typeof content[number], string | null>> = {};
   for (const key of content) if (Object.hasOwn(row, key)) fields[key] = optional(row[key], key);
   return {
+    article: row.article === undefined ? undefined : articleInput(row.article),
     fields,
     milestones: Object.hasOwn(row, "milestones") ? milestones(row.milestones) : undefined,
   };
@@ -123,4 +126,35 @@ export function adminFilters(params: URLSearchParams) {
   const includeDeleted = flag === "true";
   const scope = "admin:" + createHash("sha256").update(JSON.stringify([query, communeId, includeDeleted])).digest("hex");
   return { query, communeId, includeDeleted, scope, ...readPage(scope, params) };
+}
+
+export function articleInput(raw: unknown): Article {
+  const { sections, placements } = object(raw, ["sections", "placements"], "article");
+  if (!Array.isArray(sections) || !Array.isArray(placements)) invalid("article", "Bố cục không hợp lệ.");
+  const ids = new Set<string>();
+  const used = new Set<string>();
+  let hero = false;
+  return {
+    sections: sections.map(value => {
+      const row = object(value, ["id", "heading", "body"], "article");
+      const id = uuid(row.id, "article");
+      const heading = text(row.heading, "article", 240);
+      const body = text(row.body, "article");
+      if (ids.has(id) || !body) invalid("article", "Mỗi phần cần nội dung và mã riêng.");
+      ids.add(id);
+      return { id, heading, body };
+    }),
+    placements: placements.map(value => {
+      const row = object(value, ["mediaId", "target", "caption", "credit", "source"], "article");
+      const mediaId = uuid(row.mediaId, "article");
+      const target = text(row.target, "article", 50);
+      const source = optional(row.source, "article", 2048) ?? "";
+      if (source && !safeSource(source)) invalid("article", "Nguồn tư liệu cần URL HTTPS hợp lệ.");
+      if (used.has(mediaId) || (hero && target === "hero")) invalid("article", "Trùng tư liệu hoặc ảnh đầu bài.");
+      used.add(mediaId);
+      if (target === "hero") hero = true;
+      return { mediaId, target, source, caption: optional(row.caption, "article", 1000) ?? "",
+        credit: optional(row.credit, "article", 500) ?? "" };
+    }),
+  };
 }

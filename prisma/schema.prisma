@@ -52,6 +52,7 @@ model Site {
   introduction     String?
   address          String?
   educationalValue String?
+  article          Json?
   deletedAt        DateTime?       @db.Timestamptz(6)
   createdAt        DateTime        @default(now()) @db.Timestamptz(6)
   updatedAt        DateTime        @updatedAt @db.Timestamptz(6)

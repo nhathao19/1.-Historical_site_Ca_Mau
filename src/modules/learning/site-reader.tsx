@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "./shell";
-import { Missing, read, safeMedia, type Site } from "./catalog";
-import { Photo } from "./photo";
+import { Missing, read, type Site } from "./catalog";
+import { Story } from "./story";
 
 export function SiteReader({ slug }: { slug: string }) {
   const [site, setSite] = useState<Site>();
@@ -31,30 +31,13 @@ export function SiteReader({ slug }: { slug: string }) {
     </>}
   </section>;
 
-  return <article className="article">
+  return <article className="article story">
     <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
     <h1>{site.name}</h1>
     {site.address && <p className="address"><Icon name="pin"/>{site.address}</p>}
-    {site.introduction && <p className="lead">{site.introduction}</p>}
-    {site.milestones.length > 0 && <section>
-      <h2>Dấu mốc lịch sử</h2>
-      <ol>{[...site.milestones].sort((a, b) => a.sortOrder - b.sortOrder).map(point => <li key={point.id}>
-        {point.dateLabel && <b>{point.dateLabel}</b>}<h3>{point.title}</h3>
-        {point.description && <p>{point.description}</p>}
-      </li>)}</ol>
-    </section>}
-    {site.educationalValue && <Education value={site.educationalValue}/>}
-    {site.media.map(item => {
-      const src = safeMedia(item.url);
-      if (!src) return null;
-      return <figure key={item.id}>
-        {item.type === "IMAGE" ? <Photo url={src} alt={item.altText || site.name}/> :
-          <video controls playsInline preload="none" src={src} aria-label={item.altText || "Video về " + site.name}>
-            Trình duyệt chưa hỗ trợ video.
-          </video>}
-        {item.altText && <figcaption>{item.altText}</figcaption>}
-      </figure>;
-    })}
+    <Story title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
+      {site.educationalValue && <Education value={site.educationalValue}/>}
+    </Story>
   </article>;
 }
 

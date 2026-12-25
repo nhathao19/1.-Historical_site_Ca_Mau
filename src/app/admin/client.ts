@@ -12,6 +12,7 @@ export type Media = {
   url: string | null; updatedAt: string;
 };
 export type Detail = Row & {
+  article?: import("@/modules/sites/article").Article | null;
   address: string | null; introduction: string | null; educationalValue: string | null;
   milestones: Point[]; media: Media[];
 };
@@ -61,13 +62,13 @@ export async function checkVersion(row: Row) {
 }
 
 export type DraftPoint = {
-  key: string; dateLabel: string; title: string; description: string; sortOrder: string;
+  id?: string; key: string; dateLabel: string; title: string; description: string; sortOrder: string;
 };
 
 export function pointsPayload(points: DraftPoint[]) {
   const fields: Fields = {};
   const used = new Set<number>();
-  const data = points.map(({ dateLabel, title, description, sortOrder }, index) => {
+  const data = points.map(({ id, dateLabel, title, description, sortOrder }, index) => {
     const path = "milestones." + index;
     const order = Number(sortOrder);
     if (!/^\d+$/.test(sortOrder) || order > 2147483647 || used.has(order)) {
@@ -75,7 +76,7 @@ export function pointsPayload(points: DraftPoint[]) {
     }
     if (!title.trim()) fields[path + ".title"] = "Hãy nhập tiêu đề mốc.";
     used.add(order);
-    return { dateLabel: dateLabel.trim() || null, title: title.trim(), description: description.trim() || null, sortOrder: order };
+    return { ...(id ? { id } : {}), dateLabel: dateLabel.trim() || null, title: title.trim(), description: description.trim() || null, sortOrder: order };
   });
   if (Object.keys(fields).length) throw new Problem("Vui lòng kiểm tra các mốc lịch sử.", 400, fields);
   return data;
