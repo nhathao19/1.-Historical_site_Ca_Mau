@@ -5,21 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./shell";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
+import { parseSearchPayload, type SearchPayload } from "./site-search-validation";
 import styles from "./site-search.module.css";
 
 const PAGE_SIZE = 20;
 const INVALID_CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
-
-type SearchItem = {
-  name: string;
-  slug: string;
-  commune: { name: string; slug: string };
-};
-
-type SearchPayload = {
-  items: SearchItem[];
-  total: number;
-};
 
 type SearchPhase = "idle" | "invalid" | "loading" | "done" | "error";
 
@@ -50,13 +40,17 @@ export function SiteSearch() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const controllerRef = useRef<AbortController | null>(null);
+  const inFlightQueryRef = useRef<string | null>(null);
   const requestSeqRef = useRef(0);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
-  const runSearch = useCallback((rawQuery: string) => {
-    controllerRef.current?.abort();
+  const runSearch = useCallback((rawQuery: string, force = false) => {
     const validationError = validateClientQuery(rawQuery);
     if (validationError) {
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      inFlightQueryRef.current = null;
+      requestSeqRef.current += 1;
       setSubmittedQuery(rawQuery.trim());
       setResult({ items: [], total: 0 });
       setVisibleCount(PAGE_SIZE);
@@ -66,8 +60,14 @@ export function SiteSearch() {
     }
 
     const trimmed = rawQuery.trim();
+    if (!force && controllerRef.current && inFlightQueryRef.current === trimmed) {
+      return;
+    }
+
+    controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    inFlightQueryRef.current = trimmed;
     const seq = ++requestSeqRef.current;
 
     setSubmittedQuery(trimmed);
@@ -90,18 +90,12 @@ export function SiteSearch() {
             : "Không thể tìm kiếm di tích. Vui lòng thử lại.";
         throw new Error(message);
       }
-      if (
-        typeof data !== "object" ||
-        data === null ||
-        !Array.isArray((data as { items?: unknown }).items) ||
-        typeof (data as { total?: unknown }).total !== "number"
-      ) {
-        throw new Error("Dữ liệu tìm kiếm không hợp lệ.");
-      }
-      return data as SearchPayload;
+      return parseSearchPayload(data);
     })
       .then(payload => {
         if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+        controllerRef.current = null;
+        inFlightQueryRef.current = null;
         setResult(payload);
         setVisibleCount(PAGE_SIZE);
         setErrorText("");
@@ -109,6 +103,8 @@ export function SiteSearch() {
       })
       .catch(err => {
         if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+        controllerRef.current = null;
+        inFlightQueryRef.current = null;
         if (err instanceof RequestTimeoutError) {
           setErrorText("Quá thời gian tìm kiếm di tích. Vui lòng thử lại.");
         } else if (err instanceof Error && err.message) {
@@ -126,10 +122,14 @@ export function SiteSearch() {
       return () => {
         cancelAnimationFrame(frame);
         controllerRef.current?.abort();
+        controllerRef.current = null;
+        inFlightQueryRef.current = null;
       };
     }
     return () => {
       controllerRef.current?.abort();
+      controllerRef.current = null;
+      inFlightQueryRef.current = null;
     };
     // Run only once for initial URL ?q= parameter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,7 +150,7 @@ export function SiteSearch() {
   }
 
   function handleRetry() {
-    runSearch(submittedQuery || input);
+    runSearch(submittedQuery || input, true);
     feedbackRef.current?.focus({ preventScroll: true });
   }
 
@@ -184,7 +184,7 @@ export function SiteSearch() {
             placeholder="Ví dụ: Đất Mũi, U Minh, Năm Căn…"
             autoComplete="off"
           />
-          <button className={styles.submitBtn} type="submit" disabled={phase === "loading"}>
+          <button className={styles.submitBtn} type="submit">
             <Icon name="search" /> Tìm di tích
           </button>
         </div>

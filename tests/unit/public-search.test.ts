@@ -9,6 +9,7 @@ import {
   type PublicSearchItem,
 } from "../../src/modules/sites/public-search";
 import { publicQuery } from "../../src/modules/sites/public-http";
+import { parseSearchPayload, SEARCH_PAYLOAD_CAP } from "../../src/modules/learning/site-search-validation";
 
 const SYNTHETIC_SITES: PublicSearchItem[] = [
   { name: "Di tích Mẫu A", slug: "mau-a", commune: { name: "Xã Bắc", slug: "xa-bac" } },
@@ -196,6 +197,57 @@ describe("publicQuery wrapper", () => {
       else process.env.DATABASE_URL = prevUrl;
       if (prevDb === undefined) delete g.communeDb;
       else g.communeDb = prevDb;
+    }
+  });
+});
+
+describe("parseSearchPayload", () => {
+  test("accepts valid payload and strips extra fields", () => {
+    const parsed = parseSearchPayload({
+      items: [
+        {
+          name: "Di tích Mẫu A",
+          slug: "mau-a",
+          commune: { name: "Xã Bắc", slug: "xa-bac", extra: "hidden" },
+          address: "hidden",
+        },
+      ],
+      total: 1,
+    });
+    expect(parsed).toEqual({
+      items: [{ name: "Di tích Mẫu A", slug: "mau-a", commune: { name: "Xã Bắc", slug: "xa-bac" } }],
+      total: 1,
+    });
+    expect(parseSearchPayload({ items: [], total: 0 })).toEqual({ items: [], total: 0 });
+  });
+
+  test("rejects malformed shapes, mismatched/negative/non-integer totals, and cap > 500", () => {
+    const item = { name: "A", slug: "a", commune: { name: "Xã A", slug: "xa-a" } };
+    const overflowItems = Array.from({ length: SEARCH_PAYLOAD_CAP + 1 }, (_, i) => ({
+      name: `S${i}`,
+      slug: `s-${i}`,
+      commune: { name: "X", slug: "x" },
+    }));
+    const invalidPayloads: unknown[] = [
+      null,
+      [],
+      {},
+      { items: "nope", total: 0 },
+      { items: [item], total: 0 },
+      { items: [item], total: 2 },
+      { items: [], total: -1 },
+      { items: [item], total: 1.5 },
+      { items: [item], total: "1" },
+      { items: overflowItems, total: overflowItems.length },
+      { items: [null], total: 1 },
+      { items: [{ name: "", slug: "a", commune: { name: "X", slug: "x" } }], total: 1 },
+      { items: [{ name: "A", slug: "", commune: { name: "X", slug: "x" } }], total: 1 },
+      { items: [{ name: "A", slug: "a", commune: null }], total: 1 },
+      { items: [{ name: "A", slug: "a", commune: { name: "", slug: "x" } }], total: 1 },
+      { items: [{ name: "A", slug: "a", commune: { name: "X", slug: 123 } }], total: 1 },
+    ];
+    for (const payload of invalidPayloads) {
+      expect(() => parseSearchPayload(payload)).toThrow("Dữ liệu tìm kiếm không hợp lệ. Vui lòng thử lại.");
     }
   });
 });

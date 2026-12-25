@@ -6,7 +6,7 @@ export const metadata = { title: "Tìm di tích | Giáo dục truyền thống C
 
 export default function SearchPage() {
   return (
-    <Shell>
+    <Shell search>
       <div className="intro">
         <div>
           <h1>Tìm <em>di tích</em></h1>
