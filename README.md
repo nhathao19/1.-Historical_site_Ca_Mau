@@ -2,7 +2,41 @@
 
 Bản đồ giáo dục truyền thống Cà Mau và quản trị di tích. Hướng dẫn này dành cho **demo local** trên Windows. Bản dựng production vẫn chặn đăng nhập. Không dùng dịch vụ cloud, tunnel hoặc thông tin xác thực R2 thật.
 
-## A-11 · Checklist trước buổi demo
+## A-17.3 · Demo Stitch offline trên Windows
+
+Dùng PowerShell tại thư mục gốc của checkout Stitch đã duyệt. Cần có sẵn các gói, Prisma Client, PostgreSQL và kho Wrangler đúng với dữ liệu demo. Ngắt Internet, giữ kết nối loopback. Không chạy thêm Next dev trong cùng checkout hoặc hai Worker cùng dùng một kho.
+
+Thay hai đường dẫn minh họa bằng tệp cấu hình và **thư mục trạng thái đã có** trên máy. Giữ dấu `--` để npm chuyển cờ cho launcher. Không đưa mật khẩu hoặc URL kết nối vào dòng lệnh.
+
+```powershell
+npm run demo:status -- --env-file "D:\Example\demo.env" --storage-state "D:\Example\demo-state"
+$LASTEXITCODE
+```
+
+Mã **0** nghĩa là đã sẵn sàng, chuyển thẳng tới bước smoke. Mã **1** báo lỗi, hãy kiểm tra theo [hướng dẫn launcher](scripts/demo-launcher.md). Chỉ khi mã là **2** mới cần mở dịch vụ thiếu.
+
+```powershell
+npm run demo:start -- --env-file "D:\Example\demo.env" --storage-state "D:\Example\demo-state"
+```
+
+Khi launcher báo sẵn sàng, chạy lệnh sau.
+
+```powershell
+npm run demo:smoke
+```
+
+Smoke chỉ gửi GET đến ứng dụng `127.0.0.1:43120` và Worker `127.0.0.1:8787`. Mỗi yêu cầu chờ tối đa 15 giây. Lệnh không theo chuyển hướng, không đăng nhập và không cần tệp môi trường. Mã **0** khi mọi mục đạt, **1** khi có lỗi. Nếu Next vừa biên dịch lần đầu và hết thời gian, kiểm tra lại trạng thái rồi chạy lại smoke.
+
+Kiểm tra trực tiếp trong cửa sổ riêng tư để tránh dùng phiên đăng nhập từ cổng khác.
+
+1. Mở [bản đồ](http://127.0.0.1:43120/), xác nhận có 64 xã, phường và chọn thử một địa bàn.
+2. Mở [bộ sưu tập](http://127.0.0.1:43120/bo-suu-tap) khi chưa lọc. Đối chiếu số di tích với tổng smoke báo, chọn một bài lịch sử và kiểm tra phần nội dung.
+3. Mở một bài có ảnh, kiểm tra ảnh và chú thích trong khi máy vẫn offline. Smoke kiểm tra MIME và phần đầu của một ảnh bìa, không xác nhận trình duyệt vẽ được ảnh hay chạy JavaScript.
+4. Mở [truyền thống](http://127.0.0.1:43120/truyen-thong) và [quản trị](http://127.0.0.1:43120/admin). Khi chưa đăng nhập, trang quản trị phải chuyển đến biểu mẫu đăng nhập.
+
+## A-11 · Quy trình cũ trên cổng 43112
+
+Chỉ dùng phần này để tham khảo bản cũ. Khi trình diễn Stitch trên cổng 43120, dùng quy trình A-17.3 ở trên.
 
 - [ ] Chọn đúng checkout đã được PM duyệt. Nếu bản cũ đang chạy ở 3000, giữ nguyên tiến trình và thư mục đó. Chỉ khởi động bản mới sau khi PM xác nhận. Ví dụ dưới dùng cổng riêng 43112.
 - [ ] Kiểm tra Node, npm, PostgreSQL và cổng. Máy kiểm thử dùng Node 26.15.1, npm 11.21.3, PostgreSQL 19.0, Wrangler 4.177.0 và Edge. Mở PowerShell tại thư mục gốc.

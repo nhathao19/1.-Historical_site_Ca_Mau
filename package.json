@@ -7,6 +7,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "demo:status": "node --require tsx/cjs scripts/demo-launcher.ts --status",
+    "demo:start": "node --require tsx/cjs scripts/demo-launcher.ts --start",
+    "demo:smoke": "node --require tsx/cjs scripts/demo-smoke.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
