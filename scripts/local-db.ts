@@ -1,11 +1,10 @@
 import { config } from "dotenv";
 
-config({ quiet: true });
-
-export function localUrl() {
+export function localUrl(explicit?: string) {
+  if (explicit === undefined) config({ quiet: true });
   let url: URL;
   try {
-    url = new URL(process.env.DATABASE_URL ?? "");
+    url = new URL(explicit ?? process.env.DATABASE_URL ?? "");
   } catch {
     throw new Error("DATABASE_URL không hợp lệ");
   }
