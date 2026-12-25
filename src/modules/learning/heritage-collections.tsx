@@ -225,20 +225,14 @@ export function HeritageCollections() {
           </p>
         </div>
         {heroItem && heroDetailHref ? (
-          <figure className={styles.heroFigure}>
-            <Link
-              className={styles.heroMediaLink}
-              href={heroDetailHref}
-              aria-label={`Xem di tích nổi bật ${heroItem.name}`}
-            >
-              <div className={styles.heroMedia}>
-                <Photo
-                  url={heroItem.coverImageUrl}
-                  alt={`Ảnh bìa di tích ${heroItem.name} (${heroItem.commune.name})`}
-                  eager
-                />
-              </div>
-            </Link>
+          <figure className={styles.heroFigure} aria-label={`Di tích nổi bật ${heroItem.name}`}>
+            <div className={styles.heroMedia}>
+              <Photo
+                url={heroItem.coverImageUrl}
+                alt={`Ảnh bìa di tích ${heroItem.name} (${heroItem.commune.name})`}
+                eager
+              />
+            </div>
             <figcaption className={styles.heroCaption}>
               <div className={styles.heroCaptionMain}>
                 <Link className={styles.heroCaptionTitle} href={heroDetailHref}>
@@ -253,7 +247,7 @@ export function HeritageCollections() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Nguồn: {sourceHost(heroSourceUrl)} ↗
+                  Nguồn tư liệu: {sourceHost(heroSourceUrl)} ↗
                 </a>
               )}
             </figcaption>
