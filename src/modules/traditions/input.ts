@@ -1,9 +1,10 @@
 import { invalid, object, patchInput, text } from "../sites/admin-input";
 import { safeSource } from "../sites/article";
 import type { Edition } from "./content";
+import { historicalProfilesInput } from "./profiles";
 
 export function editionInput(input: unknown): Edition {
-  const raw = object(input, ["slug","title","lead","article","milestones","sources"], "body");
+  const raw = object(input, ["slug","title","lead","article","milestones","sources","historicalProfiles"], "body");
   const slug = text(raw.slug, "slug", 240);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug === "noi-dung") invalid("slug", "Dùng chữ thường không dấu, số và dấu gạch nối.");
   const title = text(raw.title, "title", 240);
@@ -20,5 +21,10 @@ export function editionInput(input: unknown): Edition {
     ids.add(p.id);
     return { ...p, id: p.id };
   });
-  return { slug, title, lead, article, sources, milestones: points.sort((a,b) => a.sortOrder - b.sortOrder) };
+  const edition: Edition = { slug, title, lead, article, sources, milestones: points.sort((a,b) => a.sortOrder - b.sortOrder) };
+  // Preserve backward compatibility with A-12.3/originals: omit field when not provided.
+  if (Object.hasOwn(raw, "historicalProfiles") && raw.historicalProfiles !== undefined) {
+    edition.historicalProfiles = raw.historicalProfiles === null ? null : historicalProfilesInput(raw.historicalProfiles);
+  }
+  return edition;
 }

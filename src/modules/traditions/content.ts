@@ -1,9 +1,11 @@
 import type { Article } from "../sites/article";
 import type { Site } from "../learning/catalog";
+import type { HistoricalProfile } from "./profiles";
 
 export type Edition = {
   slug: string; title: string; lead: string; sources: string[];
   article: Article; milestones: Site["milestones"];
+  historicalProfiles?: HistoricalProfile[] | null;
 };
 
 function key(n: number) {

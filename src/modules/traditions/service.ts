@@ -6,6 +6,9 @@ import { lockOwner } from "../media/owner";
 import { cleanupMedia, type ObjectRemoval } from "../media/cleanup";
 import { originals, type Edition } from "./content";
 import { editionInput } from "./input";
+import { visibleProfiles, type HistoricalProfile } from "./profiles";
+
+type RowWithProfiles = TraditionArticle & { media: SiteMedia[]; historicalProfiles?: unknown };
 
 const include = { media: { where: { objectDeletedAt: null }, orderBy: [{ displayOrder: "asc" }, { id: "asc" }] } } satisfies import("../../generated/prisma/client").Prisma.TraditionArticleInclude;
 function missing() { return new SiteError(404, "NOT_FOUND", "Không tìm thấy chuyên đề."); }
@@ -16,7 +19,7 @@ function url(file: SiteMedia) {
   catch { return null; }
 }
 
-function format(row: TraditionArticle & { media: SiteMedia[] }) {
+function format(row: RowWithProfiles) {
   const { id, title, slug, lead, sources, updatedAt, deletedAt } = row;
   const milestones = row.milestones as Edition["milestones"];
   const media = row.media.map(file => ({
@@ -24,8 +27,11 @@ function format(row: TraditionArticle & { media: SiteMedia[] }) {
     altText: file.altText, updatedAt: file.updatedAt, objectDeletedAt: file.objectDeletedAt,
     url: deletedAt ? null : url(file),
   }));
-  const article = visibleArticle(row.article, milestones, media.filter(m => m.status === "READY")).article!;
-  return { id, title, slug, lead, sources, updatedAt, deletedAt, milestones, article, media };
+  const readyMedia = media.filter(m => m.status === "READY");
+  const article = visibleArticle(row.article, milestones, readyMedia).article!;
+  const historicalProfiles: HistoricalProfile[] | null =
+    row.historicalProfiles == null ? null : visibleProfiles(row.historicalProfiles, readyMedia);
+  return { id, title, slug, lead, sources, updatedAt, deletedAt, milestones, article, media, historicalProfiles };
 }
 
 export async function detail(db: PrismaClient, id: string) {
@@ -53,8 +59,25 @@ export async function publishIn(tx: Prisma.TransactionClient, data: Edition, cur
     p.target !== data.article.placements[i].target ||
     (p.target === "hero" && !ready.some(m => m.id === p.mediaId && m.mediaType === "IMAGE"))))
     invalid("article", "Tư liệu chưa sẵn sàng, khác chủ sở hữu hoặc sai vị trí.");
-  const saved = current ? await tx.traditionArticle.update({ where: { id: current.id }, data, include })
-    : await tx.traditionArticle.create({ data, include });
+  if (Array.isArray(data.historicalProfiles) && data.historicalProfiles.some(p =>
+    p.mediaId && !ready.some(m => m.id === p.mediaId && m.mediaType === "IMAGE"))) {
+    invalid("historicalProfiles", "Ảnh chân dung chưa sẵn sàng, sai định dạng hoặc khác chủ sở hữu.");
+  }
+  const writeData: Record<string, unknown> = {
+    slug: data.slug,
+    title: data.title,
+    lead: data.lead,
+    sources: data.sources,
+    article: data.article,
+    milestones: data.milestones,
+  };
+  // Omitting historicalProfiles on PATCH preserves the existing database value; [] intentionally clears it.
+  if (data.historicalProfiles !== undefined) {
+    writeData.historicalProfiles = data.historicalProfiles;
+  }
+  const saved = current
+    ? await tx.traditionArticle.update({ where: { id: current.id }, data: writeData as Prisma.TraditionArticleUpdateInput, include })
+    : await tx.traditionArticle.create({ data: writeData as Prisma.TraditionArticleCreateInput, include });
   return format(saved);
 }
 
@@ -80,11 +103,13 @@ export async function readings(db?: PrismaClient) {
   const order = [...new Set([...originals.map(o => o.slug), ...bySlug.keys()])];
   return order.map(slug => {
     const row = bySlug.get(slug);
-    if (!row) return { ...originals.find(o => o.slug === slug)!, media: [], removed: false as const };
+    if (!row) return { ...originals.find(o => o.slug === slug)!, media: [], historicalProfiles: [] as HistoricalProfile[], removed: false as const };
     if (row.deletedAt) return { slug, removed: true } as const;
-    const { title, lead, sources, article, milestones, media } = format(row);
+    const { title, lead, sources, article, milestones, media, historicalProfiles } = format(row);
+    const liveMedia = media.flatMap(m => m.url ? [{ id: m.id, type: m.type, displayOrder: m.displayOrder, url: m.url, altText: m.altText }] : []);
     return { slug, title, lead, sources, article, milestones, removed: false as const,
-      media: media.flatMap(m => m.url ? [{ id: m.id, type: m.type, displayOrder: m.displayOrder, url: m.url, altText: m.altText }] : []) };
+      media: liveMedia,
+      historicalProfiles: visibleProfiles(historicalProfiles, liveMedia) };
   });
 }
 

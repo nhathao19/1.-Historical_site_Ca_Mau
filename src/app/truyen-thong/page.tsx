@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell, Icon } from "@/modules/learning/shell";
 import { Story } from "@/modules/learning/story";
+import { HistoricalProfilesSection } from "@/modules/learning/historical-profiles";
 import { originals } from "@/modules/traditions/content";
 import { publicReadings } from "@/modules/traditions/service";
 import { createClient } from "@/server/persistence/prisma";
@@ -45,6 +46,7 @@ export default async function Tradition() {
           {a.slug === "trung-doan-896" && <Link className="readNext" href="/di-tich/tuong-bia-tri-an-tieu-doan-u-minh-2">
             <span>Tìm hiểu thêm</span>Tượng bia tri ân Tiểu đoàn U Minh 2 <Icon name="next"/>
           </Link>}
+          <HistoricalProfilesSection slug={a.slug} profiles={a.historicalProfiles} media={a.media} />
           <footer id={a.slug + "-sources"}><div><strong>Nguồn tư liệu</strong>
             {a.sources.map((source,n) => <a id={a.slug + "-ref-" + (n+1)} key={source} href={source} target="_blank" rel="noopener noreferrer">
               {n+1}. {sourceNames.get(source) ?? new URL(source).hostname} ↗

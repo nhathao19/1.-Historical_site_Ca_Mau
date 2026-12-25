@@ -5,6 +5,7 @@ import { arrange } from "@/modules/sites/article";
 import { originals, type Edition } from "@/modules/traditions/content";
 import { api, problem, type Media } from "./client";
 import { ArticleEditor } from "./article-editor";
+import { HistoricalProfilesEditor } from "./historical-profiles-editor";
 import { MediaPanel } from "./media-panel";
 
 const endpoint = "/api/admin/traditions";
@@ -77,8 +78,16 @@ export function Traditions() {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || busy || fileDirty) return;
-    const { slug, title, lead, sources, milestones, id, updatedAt } = draft;
-    const edition = { slug, title, lead, sources: sources.map(s => s.trim()).filter(Boolean), milestones, article: layout(draft) };
+    const { slug, title, lead, sources, milestones, historicalProfiles, id, updatedAt } = draft;
+    const edition: Edition = {
+      slug,
+      title,
+      lead,
+      sources: sources.map(s => s.trim()).filter(Boolean),
+      milestones,
+      article: layout(draft),
+      ...(historicalProfiles !== undefined ? { historicalProfiles } : {}),
+    };
     lock(true); fail(""); notify("");
     try {
       const { body: { data } } = await api<{ data: Entry }>(endpoint + (id ? "/" + id : ""),
@@ -166,6 +175,13 @@ export function Traditions() {
           <button type="button" onClick={() => reorder([...milestones, {
             id: crypto.randomUUID(), title: "", description: null, dateLabel: null, sortOrder: milestones.length,
           }])}>＋ Thêm mốc</button>
+        </fieldset>
+        <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0 }}>
+          <HistoricalProfilesEditor
+            profiles={draft.historicalProfiles ?? []}
+            media={media}
+            update={next => change({ historicalProfiles: next })}
+          />
         </fieldset>
         {status}
         {fileDirty && <p>Lưu thay đổi tư liệu trước khi lưu bài.</p>}
