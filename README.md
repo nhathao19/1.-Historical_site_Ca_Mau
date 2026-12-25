@@ -2,6 +2,17 @@
 
 Bản đồ giáo dục truyền thống Cà Mau và quản trị di tích. Hướng dẫn này dành cho **demo local** trên Windows. Bản dựng production vẫn chặn đăng nhập. Không dùng dịch vụ cloud, tunnel hoặc thông tin xác thực R2 thật.
 
+## Bản phát hành demo hiện hành — 25/12/2026
+
+Phiên bản chức năng A-21 ([PR #22](https://github.com/nhathao19/1.-Historical_site_Ca_Mau/pull/22)) kế thừa A-20 ([PR #21](https://github.com/nhathao19/1.-Historical_site_Ca_Mau/pull/21)) và giao diện Stitch sáng/tối.
+
+- [Trang chủ](http://127.0.0.1:43120/): bản đồ, tìm kiếm và **Ngày này trong lịch sử** ngay dưới bản đồ; nếu ngày hiện tại chưa có mốc, hiện mốc kỷ niệm gần nhất sắp tới với nhãn phân biệt.
+- [Hành trình khám phá di sản](http://127.0.0.1:43120/hanh-trinh): ba hành trình ảo theo chủ đề, theo dõi tiến độ trên trình duyệt; không phải chỉ đường thực địa.
+- [Trình chiếu](http://127.0.0.1:43120/trinh-chieu): toàn màn hình, chuyển slide bằng nút hoặc phím mũi tên; Escape để thoát.
+- [Bộ sưu tập](http://127.0.0.1:43120/bo-suu-tap), [tìm kiếm](http://127.0.0.1:43120/tim-kiem), bài đọc, [quản trị](http://127.0.0.1:43120/admin).
+
+Bản demo đã nghiệm thu gồm 64 địa bàn, 14 di tích trong bộ sưu tập đã đối chiếu, 228 unit test, 16 ca hồi quy hành trình/theme và 10 smoke test đạt. Xem [biên bản QA A-20/A-21](docs/RELEASE-A20-A21-QA.md) để biết phạm vi, giới hạn và hướng dẫn diễn tập. Dữ liệu local không nằm trong Git; chưa triển khai production.
+
 ## A-17.3 · Demo Stitch offline trên Windows
 
 Dùng PowerShell tại thư mục gốc của checkout Stitch đã duyệt. Cần có sẵn các gói, Prisma Client, PostgreSQL và kho Wrangler đúng với dữ liệu demo. Ngắt Internet, giữ kết nối loopback. Không chạy thêm Next dev trong cùng checkout hoặc hai Worker cùng dùng một kho.
