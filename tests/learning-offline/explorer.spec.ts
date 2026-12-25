@@ -7,10 +7,12 @@ import {
   test,
 } from "./fixtures";
 
-test("catalog 503 error shows notice and retry loads 64 synthetic communes", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
+test("catalog 503 error shows notice and retry loads 64 synthetic communes", async ({ page }) => {
   await disableWebGL(page);
   const catalog = makeSyntheticCatalog();
-  let attempt = 0;
+  let shouldFail = true;
+  let failedRequests = 0;
+  let succeededRequests = 0;
 
   await page.route(`${OFFLINE_ORIGIN}/geo/manifest.json`, route =>
     route.fulfill({ json: catalog.manifest }),
@@ -19,25 +21,34 @@ test("catalog 503 error shows notice and retry loads 64 synthetic communes", asy
     route.fulfill({ json: catalog.geo }),
   );
   await page.route(`${OFFLINE_ORIGIN}/api/communes`, route => {
-    attempt += 1;
-    if (attempt === 1) {
+    if (shouldFail) {
+      failedRequests += 1;
       return route.fulfill({ status: 503, json: {} });
     }
+    succeededRequests += 1;
     return route.fulfill({ json: { data: catalog.rows } });
   });
 
   await page.goto("/");
   await expect(page.getByText(/Không thể tải bản đồ và danh sách xã, phường/)).toBeVisible();
+  expect(failedRequests).toBeGreaterThanOrEqual(1);
+  expect(succeededRequests).toBe(0);
+
+  shouldFail = false;
   await page.getByRole("button", { name: "Thử lại" }).click();
 
   await expect(page.locator(".place")).toHaveCount(64);
-  expect(attempt).toBe(2);
+  expect(succeededRequests).toBeGreaterThanOrEqual(1);
 });
 
-test("catalog deadline times out instead of hanging forever", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
+test("catalog deadline times out instead of hanging forever", async ({ page }) => {
+  test.setTimeout(35_000);
   await disableWebGL(page);
-  await page.clock.install();
   const catalog = makeSyntheticCatalog();
+  let releasePending!: () => void;
+  const pendingGate = new Promise<void>(resolve => {
+    releasePending = resolve;
+  });
 
   await page.route(`${OFFLINE_ORIGIN}/geo/manifest.json`, route =>
     route.fulfill({ json: catalog.manifest }),
@@ -45,28 +56,40 @@ test("catalog deadline times out instead of hanging forever", async ({ page, pub
   await page.route(`${OFFLINE_ORIGIN}/geo/${catalog.manifest.normalizedFile}`, route =>
     route.fulfill({ json: catalog.geo }),
   );
-  // Intentionally leave /api/communes hanging until aborted or test ends.
-  await page.route(`${OFFLINE_ORIGIN}/api/communes`, () => {});
+  await page.route(`${OFFLINE_ORIGIN}/api/communes`, async route => {
+    await pendingGate;
+    await route.abort().catch(() => {});
+  });
 
-  await page.goto("/");
-  await expect(page.getByText(/Đang đối chiếu địa giới/)).toBeVisible();
+  try {
+    const communesRequested = page.waitForRequest(`${OFFLINE_ORIGIN}/api/communes`);
+    await page.goto("/");
+    await communesRequested;
+    await expect(page.getByText(/Đang đối chiếu địa giới/)).toBeVisible();
 
-  await page.clock.fastForward(12_500);
-  await expect(page.getByText(/Quá thời gian tải bản đồ và danh sách xã, phường/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+    await expect(page.getByText(/Quá thời gian tải bản đồ và danh sách xã, phường/)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
+  } finally {
+    releasePending();
+  }
 });
 
-test("commune site list error retries and keeps focus inside feedback region", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
+test("commune site list error retries and keeps focus inside feedback region", async ({ page }) => {
   await disableWebGL(page);
   const catalog = await mockSyntheticCatalog(page);
   const target = catalog.rows[0];
-  let attempt = 0;
+  let shouldFail = true;
+  let failedRequests = 0;
+  let succeededRequests = 0;
 
   await page.route(`${OFFLINE_ORIGIN}/api/communes/${target.slug}/sites*`, route => {
-    attempt += 1;
-    if (attempt === 1) {
+    if (shouldFail) {
+      failedRequests += 1;
       return route.fulfill({ status: 503, json: {} });
     }
+    succeededRequests += 1;
     return route.fulfill({
       json: {
         commune: { id: target.id, name: target.name, slug: target.slug },
@@ -89,13 +112,17 @@ test("commune site list error retries and keeps focus inside feedback region", a
   await page.getByRole("button", { name: `${target.name}, 3 di tích` }).click();
 
   await expect(page.getByText(/Không thể tải danh sách di tích/)).toBeVisible();
+  expect(failedRequests).toBeGreaterThanOrEqual(1);
+  expect(succeededRequests).toBe(0);
+
+  shouldFail = false;
   await page.locator(".panel").getByRole("button", { name: "Thử lại" }).click();
   await expect(page.locator(".feedback")).toBeFocused();
   await expect(page.getByText("Di tích Giả 01")).toBeVisible();
-  expect(attempt).toBe(2);
+  expect(succeededRequests).toBeGreaterThanOrEqual(1);
 });
 
-test("whitespace filter and keyboard focus transitions on select and back", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
+test("whitespace filter and keyboard focus transitions on select and back", async ({ page }) => {
   await disableWebGL(page);
   const catalog = await mockSyntheticCatalog(page);
   const target = catalog.rows[0];

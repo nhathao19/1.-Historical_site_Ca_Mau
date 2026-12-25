@@ -10,44 +10,47 @@ export type OfflineTestState = {
 };
 
 export const test = base.extend<{ publicOfflineGuard: OfflineTestState }>({
-  publicOfflineGuard: async ({ page }, runFixture) => {
-    const state: OfflineTestState = { errors: [], blockedRequests: [] };
+  publicOfflineGuard: [
+    async ({ page }, runFixture) => {
+      const state: OfflineTestState = { errors: [], blockedRequests: [] };
 
-    page.on("pageerror", err => {
-      state.errors.push("pageerror: " + err.message.slice(0, 160));
-    });
-    page.on("console", msg => {
-      if (/hydration|hydrating|Minified React error/i.test(msg.text())) {
-        state.errors.push("console: " + msg.text().slice(0, 160));
-      }
-    });
+      page.on("pageerror", err => {
+        state.errors.push("pageerror: " + err.message.slice(0, 160));
+      });
+      page.on("console", msg => {
+        if (/hydration|hydrating|Minified React error/i.test(msg.text())) {
+          state.errors.push("console: " + msg.text().slice(0, 160));
+        }
+      });
 
-    await page.route("**/*", async (route: Route) => {
-      const req = route.request();
-      const rawUrl = req.url();
-      if (!/^https?:/.test(rawUrl)) {
+      await page.route("**/*", async (route: Route) => {
+        const req = route.request();
+        const rawUrl = req.url();
+        if (!/^https?:/.test(rawUrl)) {
+          return route.continue();
+        }
+        const parsed = new URL(rawUrl);
+        if (parsed.origin !== OFFLINE_ORIGIN) {
+          state.blockedRequests.push(`external:${parsed.origin}${parsed.pathname}`);
+          return route.abort();
+        }
+        if (req.method() !== "GET") {
+          state.blockedRequests.push(`method:${req.method()}:${parsed.pathname}`);
+          return route.abort();
+        }
+        if (parsed.pathname.startsWith("/api/")) {
+          state.blockedRequests.push(`unmocked-api:${parsed.pathname}`);
+          return route.abort();
+        }
         return route.continue();
-      }
-      const parsed = new URL(rawUrl);
-      if (parsed.origin !== OFFLINE_ORIGIN) {
-        state.blockedRequests.push(`external:${parsed.origin}${parsed.pathname}`);
-        return route.abort();
-      }
-      if (req.method() !== "GET") {
-        state.blockedRequests.push(`method:${req.method()}:${parsed.pathname}`);
-        return route.abort();
-      }
-      if (parsed.pathname.startsWith("/api/")) {
-        state.blockedRequests.push(`unmocked-api:${parsed.pathname}`);
-        return route.abort();
-      }
-      return route.continue();
-    });
+      });
 
-    await runFixture(state);
-    expect(state.errors, "unexpected page/console errors").toEqual([]);
-    expect(state.blockedRequests, "unexpected network/API requests").toEqual([]);
-  },
+      await runFixture(state);
+      expect(state.errors, "unexpected page/console errors").toEqual([]);
+      expect(state.blockedRequests, "unexpected network/API requests").toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
