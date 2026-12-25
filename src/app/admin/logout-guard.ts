@@ -23,6 +23,8 @@ const CLEAN_STATE: LogoutGuardState = {
 let activeOwner: object | null = null;
 let currentState: LogoutGuardState = CLEAN_STATE;
 let logoutNavigationAllowed = false;
+let logoutPending = false;
+const logoutPendingListeners = new Set<() => void>();
 
 export function setEditorLogoutGuard(owner: object, state: LogoutGuardState) {
   activeOwner = owner;
@@ -74,4 +76,23 @@ export function resetLogoutNavigation() {
 
 export function isLogoutNavigationAllowed(): boolean {
   return logoutNavigationAllowed;
+}
+
+export function isLogoutPending(): boolean {
+  return logoutPending;
+}
+
+export function setLogoutPending(next: boolean) {
+  if (logoutPending === next) return;
+  logoutPending = next;
+  for (const listener of logoutPendingListeners) {
+    listener();
+  }
+}
+
+export function subscribeLogoutPending(listener: () => void): () => void {
+  logoutPendingListeners.add(listener);
+  return () => {
+    logoutPendingListeners.delete(listener);
+  };
 }

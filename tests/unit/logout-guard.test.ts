@@ -6,10 +6,13 @@ import {
   confirmManualLogout,
   getLogoutGuardState,
   isLogoutNavigationAllowed,
+  isLogoutPending,
   LOGOUT_BUSY_MESSAGE,
   LOGOUT_DISCARD_MESSAGE,
   resetLogoutNavigation,
   setEditorLogoutGuard,
+  setLogoutPending,
+  subscribeLogoutPending,
 } from "../../src/app/admin/logout-guard";
 
 const ownerA = {};
@@ -19,6 +22,7 @@ afterEach(() => {
   clearEditorLogoutGuard(ownerA);
   clearEditorLogoutGuard(ownerB);
   resetLogoutNavigation();
+  setLogoutPending(false);
 });
 
 describe("checkLogoutGuard", () => {
@@ -84,5 +88,29 @@ describe("editor logout guard registry", () => {
     expect(isLogoutNavigationAllowed()).toBe(true);
     resetLogoutNavigation();
     expect(isLogoutNavigationAllowed()).toBe(false);
+  });
+
+  test("notifies subscribers only when logoutPending changes and supports unsubscribe", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeLogoutPending(listener);
+
+    expect(isLogoutPending()).toBe(false);
+    setLogoutPending(false);
+    expect(listener).not.toHaveBeenCalled();
+
+    setLogoutPending(true);
+    expect(isLogoutPending()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    setLogoutPending(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    setLogoutPending(false);
+    expect(isLogoutPending()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    setLogoutPending(true);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
