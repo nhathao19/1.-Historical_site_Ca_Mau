@@ -1,6 +1,7 @@
 import Link from "next/link";
 import "./learning.css";
 import navStyles from "./shell-nav.module.css";
+import { ExtraNavLinks } from "./extra-nav-links";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -44,21 +45,29 @@ export function Shell({
   tradition = false,
   search = false,
   collections = false,
+  journey = false,
+  presentation = false,
 }: {
   children: React.ReactNode;
   tradition?: boolean;
   search?: boolean;
   collections?: boolean;
+  journey?: boolean;
+  presentation?: boolean;
 }) {
-  const isMap = !tradition && !search && !collections;
-  const isSearch = search && !tradition && !collections;
-  const isCollections = collections && !tradition && !search;
+  const isMap = !tradition && !search && !collections && !journey && !presentation;
+  const isSearch = search && !tradition && !collections && !journey && !presentation;
+  const isCollections = collections && !tradition && !search && !journey && !presentation;
+  const isJourney = journey && !tradition && !search && !collections && !presentation;
+  const isPresentation = presentation && !tradition && !search && !collections && !journey;
 
   const navItems = [
     { href: "/", label: "Bản đồ di tích", active: isMap },
     { href: "/tim-kiem", label: "Tìm di tích", active: isSearch },
     { href: "/truyen-thong", label: "Truyền thống", active: tradition },
     { href: "/bo-suu-tap", label: "Bộ sưu tập", active: isCollections },
+    { href: "/hanh-trinh", label: "Hành trình", active: isJourney },
+    { href: "/trinh-chieu", label: "Trình chiếu", active: isPresentation },
   ];
 
   const activeClass =
@@ -71,10 +80,10 @@ export function Shell({
       <a className="skip" href="#noi-dung">Đến nội dung</a>
       <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant shadow-[0_1px_0_0_var(--color-outline-variant)]">
         <div aria-hidden="true" style={{ height: "3px", background: "var(--theme-accent-stripe)" }} />
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-gutter-md md:px-gutter-xl h-20 flex items-center justify-between gap-2 sm:gap-gutter-sm md:gap-gutter-lg min-w-0">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-gutter-md xl:px-gutter-xl h-20 flex items-center justify-between gap-2 sm:gap-gutter-sm lg:gap-gutter-md xl:gap-gutter-lg min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2 sm:gap-gutter-sm md:gap-gutter-md focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 rounded min-w-0 flex-1 md:flex-initial md:shrink-0"
+            className="flex items-center gap-2 sm:gap-gutter-sm md:gap-gutter-md focus-visible:outline-2 focus-visible:outline-secondary focus-visible:outline-offset-2 rounded min-w-0 flex-1 lg:flex-initial lg:shrink-0"
           >
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true" className="w-9 h-9 sm:w-10 sm:h-10 shrink-0">
               <rect width="40" height="40" rx="4" fill="#12365B" />
@@ -88,7 +97,7 @@ export function Shell({
             </div>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className={`hidden md:flex items-center gap-gutter-xl ${navStyles.nav}`}>
+          <nav aria-label="Điều hướng chính" className={`hidden lg:flex items-center gap-gutter-lg xl:gap-gutter-xl min-w-0 ${navStyles.nav}`}>
             <Link aria-current={isMap ? "page" : undefined} href="/" className={isMap ? activeClass : inactiveClass}>
               Bản đồ di tích
             </Link>
@@ -101,6 +110,12 @@ export function Shell({
             <Link aria-current={isCollections ? "page" : undefined} href="/bo-suu-tap" className={isCollections ? activeClass : inactiveClass}>
               Bộ sưu tập
             </Link>
+            <ExtraNavLinks
+              journey={isJourney}
+              presentation={isPresentation}
+              activeClass={activeClass}
+              inactiveClass={inactiveClass}
+            />
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-gutter-sm shrink-0">
