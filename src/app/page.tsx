@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { Shell } from "@/modules/learning/shell";
 import { Explorer } from "@/modules/learning/explorer";
 
+import { OnThisDay } from "./on-this-day";
+
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Bản đồ di tích | Bảo tàng số Cà Mau" };
 
 export default function HomePage() {
@@ -39,6 +42,9 @@ export default function HomePage() {
         }
       >
         <Explorer />
+      </Suspense>
+      <Suspense fallback={null}>
+        <OnThisDay />
       </Suspense>
     </Shell>
   );
