@@ -3,6 +3,7 @@ import { ArticleEditor } from "./article-editor";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, checkVersion, detail, pointsPayload, problem, sessionEnded, sites, type Area, type Detail,
   type DraftPoint, type Problem } from "./client";
+import { clearEditorLogoutGuard, isLogoutNavigationAllowed, setEditorLogoutGuard } from "./logout-guard";
 import { MediaPanel } from "./media-panel";
 
 type Props = {
@@ -25,10 +26,21 @@ export function Editor({ areas, site, change, onDirty }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Problem>();
   const banner = useRef<HTMLDivElement>(null);
+  const guardOwner = useRef<object>({});
   const stale = !!site && error?.status === 409;
   useEffect(() => {
+    const owner = guardOwner.current;
+    setEditorLogoutGuard(owner, { dirty, mediaDirty, busy });
+  }, [dirty, mediaDirty, busy]);
+  useEffect(() => {
+    const owner = guardOwner.current;
+    return () => clearEditorLogoutGuard(owner);
+  }, []);
+  useEffect(() => {
     if (!dirty && !mediaDirty && !busy) return;
-    const warn = (e: BeforeUnloadEvent) => { if (!sessionEnded) e.preventDefault(); };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!sessionEnded && !isLogoutNavigationAllowed()) e.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, mediaDirty, busy]);

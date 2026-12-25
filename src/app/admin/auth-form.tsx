@@ -2,6 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import styles from "./admin.module.css";
+import {
+  allowLogoutNavigation,
+  confirmManualLogout,
+  resetLogoutNavigation,
+} from "./logout-guard";
 
 export function AuthForm({ operation, expiresAt }: { operation: "login" | "logout"; expiresAt?: number }) {
   const login = operation === "login";
@@ -22,6 +27,14 @@ export function AuthForm({ operation, expiresAt }: { operation: "login" | "logou
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (!login) {
+      const decision = confirmManualLogout(message => window.confirm(message));
+      if (!decision.allowed) {
+        if (decision.message) setError(decision.message);
+        return;
+      }
+      resetLogoutNavigation();
+    }
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -32,6 +45,7 @@ export function AuthForm({ operation, expiresAt }: { operation: "login" | "logou
         body: JSON.stringify(login ? { username: form.get("username"), password: form.get("password") } : {}),
       });
       if (response.status === (login ? 200 : 204)) {
+        if (!login) allowLogoutNavigation();
         window.location.replace(login ? "/admin" : "/admin/login");
         return;
       }
@@ -39,6 +53,7 @@ export function AuthForm({ operation, expiresAt }: { operation: "login" | "logou
       const retry = Number(response.headers.get("Retry-After"));
       setError(error.message + (retry ? " Thử lại sau " + retry + " giây." : ""));
     } catch { setError("Không thể kết nối. Vui lòng thử lại."); }
+    if (!login) resetLogoutNavigation();
     setBusy(false);
   }
 
