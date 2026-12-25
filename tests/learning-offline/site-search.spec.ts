@@ -8,7 +8,7 @@ import {
   test,
 } from "./fixtures";
 
-test("home CTA (main) navigates to /tim-kiem and sets aria-current strictly on Tìm di tích", async ({ page, offline: _offline }) => {
+test("home CTA (main) navigates to /tim-kiem and sets aria-current strictly on Tìm di tích", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   await mockSyntheticCatalog(page);
 
@@ -24,7 +24,7 @@ test("home CTA (main) navigates to /tim-kiem and sets aria-current strictly on T
   await expect(nav.getByRole("link", { name: "Truyền thống" })).not.toHaveAttribute("aria-current", "page");
 });
 
-test("invalid queries show validation message without sending API requests", async ({ page, offline: _offline }) => {
+test("invalid queries show validation message without sending API requests", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   let requests = 0;
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route => {
     requests += 1;
@@ -45,7 +45,7 @@ test("invalid queries show validation message without sending API requests", asy
   expect(requests).toBe(0);
 });
 
-test("accented query with extra whitespace renders truthful count and direct links", async ({ page, offline: _offline }) => {
+test("accented query with extra whitespace renders truthful count and direct links", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   const items = makeSyntheticSearchItems(2);
   let seenQuery = "";
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route => {
@@ -69,7 +69,7 @@ test("accented query with extra whitespace renders truthful count and direct lin
   );
 });
 
-test("23 results paginate locally as 20 + 3 with Xem thêm", async ({ page, offline: _offline }) => {
+test("23 results paginate locally as 20 + 3 with Xem thêm", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   const items = makeSyntheticSearchItems(23);
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
     route.fulfill({ json: { items, total: items.length } }),
@@ -87,7 +87,7 @@ test("23 results paginate locally as 20 + 3 with Xem thêm", async ({ page, offl
   await expect(page.getByRole("list", { name: "Kết quả tìm kiếm di tích" }).locator("li")).toHaveCount(23);
 });
 
-test("empty search result shows distinct no-match state", async ({ page, offline: _offline }) => {
+test("empty search result shows distinct no-match state", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
     route.fulfill({ json: { items: [], total: 0 } }),
   );
@@ -100,7 +100,7 @@ test("empty search result shows distinct no-match state", async ({ page, offline
   await expect(page.getByRole("list", { name: "Kết quả tìm kiếm di tích" })).toHaveCount(0);
 });
 
-test("503 error preserves input and retry succeeds", async ({ page, offline: _offline }) => {
+test("503 error preserves input and retry succeeds", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   let attempt = 0;
   const items = makeSyntheticSearchItems(1);
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route => {
@@ -127,7 +127,7 @@ test("503 error preserves input and retry succeeds", async ({ page, offline: _of
   expect(attempt).toBe(2);
 });
 
-test("malformed response shows clear error without crashing and retry succeeds", async ({ page, offline: _offline }) => {
+test("malformed response shows clear error without crashing and retry succeeds", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   let attempt = 0;
   const items = makeSyntheticSearchItems(1);
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route => {
@@ -150,7 +150,7 @@ test("malformed response shows clear error without crashing and retry succeeds",
   expect(attempt).toBe(2);
 });
 
-test("slow older query cannot overwrite newer query result", async ({ page, offline: _offline }) => {
+test("slow older query cannot overwrite newer query result", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   let releaseOld!: () => void;
   const oldGate = new Promise<void>(resolve => {
     releaseOld = resolve;
@@ -187,7 +187,7 @@ test("slow older query cannot overwrite newer query result", async ({ page, offl
   await expect(page.getByText("Kết quả Cũ 01")).toHaveCount(0);
 });
 
-test("duplicate submit of identical pending query does not send a second request", async ({ page, offline: _offline }) => {
+test("duplicate submit of identical pending query does not send a second request", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   let requests = 0;
   let release!: () => void;
   const gate = new Promise<void>(resolve => {
@@ -214,7 +214,7 @@ test("duplicate submit of identical pending query does not send a second request
   await expect(page.getByText(/1 di tích phù hợp/)).toBeVisible();
 });
 
-test("clicking search result opens mocked article detail page offline", async ({ page, offline: _offline }) => {
+test("clicking search result opens mocked article detail page offline", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   const items = makeSyntheticSearchItems(1);
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>
     route.fulfill({ json: { items, total: 1 } }),
@@ -232,7 +232,7 @@ test("clicking search result opens mocked article detail page offline", async ({
   await expect(page.getByRole("heading", { name: "Di tích Giả 01" })).toBeVisible();
 });
 
-test("no horizontal overflow at 390px and 320px viewports", async ({ page, offline: _offline }) => {
+test("no horizontal overflow at 390px and 320px viewports", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   await mockSyntheticCatalog(page);
   await page.route(`${OFFLINE_ORIGIN}/api/site-search*`, route =>

@@ -7,7 +7,7 @@ import {
   test,
 } from "./fixtures";
 
-test("catalog 503 error shows notice and retry loads 64 synthetic communes", async ({ page, offline: _offline }) => {
+test("catalog 503 error shows notice and retry loads 64 synthetic communes", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   const catalog = makeSyntheticCatalog();
   let attempt = 0;
@@ -34,7 +34,7 @@ test("catalog 503 error shows notice and retry loads 64 synthetic communes", asy
   expect(attempt).toBe(2);
 });
 
-test("catalog deadline times out instead of hanging forever", async ({ page, offline: _offline }) => {
+test("catalog deadline times out instead of hanging forever", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   await page.clock.install();
   const catalog = makeSyntheticCatalog();
@@ -56,7 +56,7 @@ test("catalog deadline times out instead of hanging forever", async ({ page, off
   await expect(page.getByRole("button", { name: "Thử lại" })).toBeVisible();
 });
 
-test("commune site list error retries and keeps focus inside feedback region", async ({ page, offline: _offline }) => {
+test("commune site list error retries and keeps focus inside feedback region", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   const catalog = await mockSyntheticCatalog(page);
   const target = catalog.rows[0];
@@ -95,7 +95,7 @@ test("commune site list error retries and keeps focus inside feedback region", a
   expect(attempt).toBe(2);
 });
 
-test("whitespace filter and keyboard focus transitions on select and back", async ({ page, offline: _offline }) => {
+test("whitespace filter and keyboard focus transitions on select and back", async ({ page, publicOfflineGuard: _publicOfflineGuard }) => {
   await disableWebGL(page);
   const catalog = await mockSyntheticCatalog(page);
   const target = catalog.rows[0];

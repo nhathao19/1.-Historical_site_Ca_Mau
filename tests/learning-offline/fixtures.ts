@@ -9,8 +9,8 @@ export type OfflineTestState = {
   blockedRequests: string[];
 };
 
-export const test = base.extend<{ offline: OfflineTestState }>({
-  offline: async ({ page }, runFixture) => {
+export const test = base.extend<{ publicOfflineGuard: OfflineTestState }>({
+  publicOfflineGuard: async ({ page }, runFixture) => {
     const state: OfflineTestState = { errors: [], blockedRequests: [] };
 
     page.on("pageerror", err => {
