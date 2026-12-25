@@ -9,8 +9,8 @@ export default function HomePage() {
   return <Shell>
     <div className="intro">
       <div>
-        <h1>Khám phá di tích <em>Cà Mau</em></h1>
-        <p>Hành trình về nguồn dành cho đoàn viên, thanh niên.</p>
+        <h1>Khám phá di sản <em>Cà Mau</em></h1>
+        <p>Hành trình về nguồn dành cho học sinh, đoàn viên và thanh niên.</p>
         <p><Link className="action" href="/tim-kiem">Tìm di tích</Link></p>
       </div>
       <Landscape/>
