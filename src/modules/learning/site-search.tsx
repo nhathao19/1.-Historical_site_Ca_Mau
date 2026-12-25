@@ -206,11 +206,16 @@ export function SiteSearch() {
           {visibleItems.map(item => (
             <li className={styles.resultItem} key={item.slug}>
               <Link className={styles.resultLink} href={"/di-tich/" + encodeURIComponent(item.slug)}>
+                <span className={styles.resultThumb} aria-hidden="true">
+                  <Icon name="temple" />
+                </span>
                 <span className={styles.resultBody}>
                   <span className={styles.resultTitle}>{item.name}</span>
-                  <span className={styles.resultCommune}>{item.commune.name}</span>
+                  <span className={styles.resultCommune}>
+                    <Icon name="pin" /> {item.commune.name}
+                  </span>
                 </span>
-                <span className={styles.resultArrow}>
+                <span className={styles.resultArrow} aria-hidden="true">
                   <Icon name="next" />
                 </span>
               </Link>

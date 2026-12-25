@@ -29,21 +29,23 @@ export function Story({ slug, sources = [], title, lead, article, media, milesto
       const file = files.get(p.mediaId);
       const src = file && safeMedia(file.url);
       if (!file || !src) return null;
-      const caption = article ? p.caption : file.altText;
+      const caption = p.caption || file.altText;
+      const source = safeSource(p.source) ? p.source : null;
       return <figure key={file.id} className={target === "hero" ? "heroPhoto" : undefined}>
         {file.type === "IMAGE" ? <Photo eager={target === "hero"} url={src} alt={file.altText || title}/> :
           <video controls playsInline preload="none" src={src} aria-label={file.altText || "Video về " + title}>
             Trình duyệt chưa hỗ trợ video.
           </video>}
-        {(caption || p.credit || p.source) && <figcaption>
+        {(caption || p.credit || source) && <figcaption>
           {caption}
           {p.credit && <span>{p.credit}</span>}
-          {safeSource(p.source) && <a href={p.source} target="_blank" rel="noopener noreferrer">Nguồn tư liệu ↗</a>}
+          {source && <a href={source} target="_blank" rel="noopener noreferrer">Nguồn tư liệu ↗</a>}
         </figcaption>}
       </figure>;
     });
   }
 
+  const gallery = figures("gallery").filter(Boolean);
   let part = 0;
   return <>
     <div className="opener">
@@ -57,10 +59,13 @@ export function Story({ slug, sources = [], title, lead, article, media, milesto
       <nav aria-label={"Mục lục · " + title}>
         {layout.sections.map((s,i) => <a key={s.id} href={"#" + slug + "-part-" + s.id}>{s.heading || "Phần " + (i+1)}</a>)}
         {!!milestones.length && <a href={"#" + slug + "-dates"}>Dấu mốc lịch sử</a>}
+        {!!gallery.length && <a href={"#" + slug + "-gallery"}>Thư viện tư liệu</a>}
+        {tradition && <a href={"#" + slug + "-leaders"}>Lãnh đạo qua các thời kỳ</a>}
         {!!sources.length && <a href={"#" + slug + "-sources"}>Nguồn tư liệu</a>}
       </nav>
     </details>}
-    {layout.sections.map(section => <section id={slug + "-part-" + section.id} key={section.id} className="proseBlock">
+    {layout.sections.map(section => <section id={slug + "-part-" + section.id} key={section.id} className="proseBlock"
+      data-biography={!tradition && section.heading.trim().normalize().toLowerCase() === "tiểu sử di tích" || undefined}>
       {tradition && section.heading === "16 chữ vàng" ?
         <blockquote><strong>{section.heading}</strong>{section.body.split(/(?<=,) |\n/).map((line,i) =>
           <span key={i}>{line}{" "}</span>)}</blockquote> :
@@ -78,7 +83,10 @@ export function Story({ slug, sources = [], title, lead, article, media, milesto
         {figures("milestone:" + point.id)}
       </li>)}</ol>
     </section>}
-    {figures("gallery")}
+    {!!gallery.length && <div className="storyGallery" id={slug + "-gallery"}>
+      <h2>Thư viện tư liệu</h2>
+      <div>{gallery}</div>
+    </div>}
     {children}
   </>;
 }

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Shell, Icon } from "@/modules/learning/shell";
+import { Photo } from "@/modules/learning/photo";
+import { safeMedia } from "@/modules/learning/catalog";
 import { Story } from "@/modules/learning/story";
 import { HistoricalProfilesSection } from "@/modules/learning/historical-profiles";
 import { originals } from "@/modules/traditions/content";
@@ -28,10 +30,29 @@ export default async function Tradition() {
   </Shell>;
   const live = all.filter(a => !a.removed);
   return <Shell tradition>
-    <nav className="editionIndex" aria-label="Mục lục chuyên đề">
-      <strong>Chuyên đề</strong>
-      {live.map(a => <a key={a.slug} href={"#" + a.slug}>{a.title}</a>)}
-    </nav>
+    {live.length > 0 && <div className="readingLibrary">
+      <div className="libraryIntro">
+        <p className="heroEyebrow">Bảo tàng số Cà Mau</p>
+        <p className="libraryTitle">Thư viện <em>truyền thống</em></p>
+      </div>
+      <nav className="editionIndex" aria-label="Mục lục chuyên đề">
+        {live.map((a, index) => {
+          const cover = a.article.placements.find(p => p.target === "hero");
+          const image = cover && a.media.find(m => m.id === cover.mediaId && m.type === "IMAGE");
+          const src = image && safeMedia(image.url);
+          return <a key={a.slug} href={"#" + a.slug}>
+            <span className="editionArt" aria-hidden="true">
+              {src ? <Photo url={src} alt=""/> : <Icon name="book"/>}
+            </span>
+            <span className="editionText">
+              <span aria-hidden="true">Chuyên đề {String(index+1).padStart(2,"0")}</span>
+              {a.title}
+            </span>
+            <Icon name="next"/>
+          </a>;
+        })}
+      </nav>
+    </div>}
     {all.map(a => {
       if (a.removed) return ["llvt-ca-mau","trung-doan-896"].includes(a.slug) ?
         <p className="retired" key={a.slug} id={a.slug}>Chuyên đề này đã ngừng đăng.</p> : null;

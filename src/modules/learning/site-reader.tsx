@@ -33,7 +33,11 @@ export function SiteReader({ slug }: { slug: string }) {
 
   const sources = site.educationalValue ? splitSources(site.educationalValue) : null;
   return <article className="article story">
-    <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
+    <nav className="breadcrumb" aria-label="Đường dẫn">
+      <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
+      <span aria-hidden="true" className="breadcrumbSep">/</span>
+      <span className="breadcrumbCurrent" aria-current="page">{site.name}</span>
+    </nav>
     <Story slug={slug} sources={sources?.links.map(l => l.href)} heading={<div>
       <div className="folio">Hồ sơ di tích</div>
       <h1>{site.name}</h1>
