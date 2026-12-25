@@ -103,7 +103,7 @@ test.describe("public visual accessibility", () => {
     });
     await focusByTab(page, mapLink);
     await expectVisibleOutline(mapLink);
-    const homeSearch = page.locator("main").getByRole("link", { name: "Tìm di tích" });
+    const homeSearch = page.getByRole("searchbox", { name: "Tìm xã, phường" });
     await focusByTab(page, homeSearch);
     await expectVisibleOutline(homeSearch);
 
@@ -129,7 +129,7 @@ test.describe("public visual accessibility", () => {
     await expectReducedMotion(
       page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Bản đồ di tích" }),
     );
-    await expectReducedMotion(page.locator("main").getByRole("link", { name: "Tìm di tích" }));
+    await expectReducedMotion(page.getByRole("searchbox", { name: "Tìm xã, phường" }));
     await expectReducedMotion(page.getByRole("button", { name: "Làm mới dữ liệu" }));
 
     await page.goto("/tim-kiem");
@@ -151,7 +151,9 @@ test.describe("public visual accessibility", () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/");
     await expect(page.locator(".place")).toHaveCount(64);
-    await expectDecorativeHero(page, "coast", 1280);
+    await expect(page.locator("main .intro img")).toHaveCount(0);
+    await expect(page.locator("main .intro")).toContainText("Không gian địa lý văn hóa");
+    await expect(page.locator("#camauVectorMap")).toHaveCount(0);
     await openSyntheticSites(page, commune.name);
     const siteCards = page.locator(".results .siteCard");
     await expect(siteCards).toHaveCount(3);
@@ -159,7 +161,7 @@ test.describe("public visual accessibility", () => {
     await expect(siteCards.locator(".placeholder")).toHaveCount(3);
     await expect(siteCards.locator(".placeholder").getByText("Ảnh chưa sẵn sàng")).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 720 });
-    await expectDecorativeHero(page, "coast", 320);
+    await expect(page.locator("main .intro img")).toHaveCount(0);
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/tim-kiem");

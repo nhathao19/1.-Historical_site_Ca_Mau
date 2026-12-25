@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
+const globalsCss = readFileSync("src/app/globals.css", "utf8");
 const learningCss = readFileSync("src/modules/learning/learning.css", "utf8");
 const collectionsCss = readFileSync("src/modules/learning/heritage-collections.module.css", "utf8");
 const explorerRefreshCss = readFileSync("src/modules/learning/explorer-refresh.module.css", "utf8");
@@ -26,8 +27,30 @@ describe("A-15.1 design tokens and visual layout source checks", () => {
     }
   });
 
+  test("globals.css ports Stitch @theme tokens with local font fallbacks and zero CDN requests", () => {
+    expect(globalsCss).toContain("@theme");
+    for (const token of [
+      "--color-primary: #12365B",
+      "--color-secondary: #1466B8",
+      "--color-tertiary: #D7A23A",
+      "--color-accent: #C32635",
+      "--color-surface: #FAF7F0",
+      "--color-surface-container-lowest: #FFFFFF",
+      "--color-surface-container-low: #F3F0EA",
+      "--color-on-surface: #1C1C18",
+      "--color-outline-variant: #C9C6C0",
+      "--font-display: \"Noto Serif\"",
+      "--font-body: \"Be Vietnam Pro\"",
+      "--font-mono: \"Source Code Pro\"",
+    ]) {
+      expect(globalsCss).toContain(token);
+    }
+    expect(globalsCss).toContain(".paper-grain");
+    expect(globalsCss).toMatch(/@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)/);
+  });
+
   test("stylesheets contain zero remote font or CDN requests", () => {
-    for (const css of [learningCss, collectionsCss, explorerRefreshCss]) {
+    for (const css of [globalsCss, learningCss, collectionsCss, explorerRefreshCss]) {
       expect(css).not.toMatch(/fonts\.googleapis\.com/i);
       expect(css).not.toMatch(/fonts\.gstatic\.com/i);
       expect(css).not.toMatch(/@import\s+url\(/i);
@@ -49,15 +72,18 @@ describe("A-15.1 design tokens and visual layout source checks", () => {
     expect(collectionsCss).toMatch(/@media\s*\(max-width:\s*639px\)[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   });
 
-  test("shell preserves brand, skip link, 4 routes with aria-current, and home heading", () => {
-    expect(shellTsx).toContain("Giáo dục truyền thống Cà Mau");
+  test("shell preserves two-line brand, skip link, 4 routes with aria-current, /admin link, and home heading", () => {
+    expect(shellTsx).toContain("Bảo tàng số Cà Mau");
+    expect(shellTsx).toContain("Giáo dục truyền thống");
     expect(shellTsx).toContain('href="#noi-dung"');
     expect(shellTsx).toContain('aria-label="Điều hướng chính"');
+    expect(shellTsx).toContain('href="/admin"');
+    expect(shellTsx).toContain("Biên tập");
     for (const route of ['href="/"', 'href="/tim-kiem"', 'href="/truyen-thong"', 'href="/bo-suu-tap"']) {
       expect(shellTsx).toContain(route);
     }
     expect(shellTsx.match(/aria-current=/g)?.length).toBe(4);
-    expect(homePageTsx).toContain("Khám phá di sản");
+    expect(homePageTsx).toContain("Khám phá di sản Cà Mau");
   });
 
   test("docs/DESIGN.md documents tokens, reduced motion, and responsive rules", () => {
