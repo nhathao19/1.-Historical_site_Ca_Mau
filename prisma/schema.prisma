@@ -88,8 +88,10 @@ enum MediaStatus {
 
 model SiteMedia {
   id                  String      @id @default(uuid()) @db.Uuid
-  siteId              String      @db.Uuid
-  site                Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId              String?     @db.Uuid
+  traditionId         String?     @db.Uuid
+  tradition           TraditionArticle? @relation(fields: [traditionId], references: [id], onDelete: Restrict)
+  site                Site?       @relation(fields: [siteId], references: [id], onDelete: Cascade)
   objectKey           String      @unique @db.VarChar(512)
   mediaType           MediaType
   mimeType            String      @db.VarChar(150)
@@ -105,4 +107,20 @@ model SiteMedia {
   updatedAt           DateTime    @updatedAt @db.Timestamptz(6)
 
   @@index([siteId, status, displayOrder])
+  @@index([traditionId, status, displayOrder])
+}
+
+model TraditionArticle {
+  id                 String      @id @default(uuid()) @db.Uuid
+  slug               String      @unique @db.VarChar(240)
+  title              String      @db.VarChar(240)
+  lead               String
+  sources            String[]
+  article            Json
+  milestones         Json
+  historicalProfiles Json?
+  createdAt          DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @db.Timestamptz(6)
+  deletedAt          DateTime?   @db.Timestamptz(6)
+  media              SiteMedia[]
 }

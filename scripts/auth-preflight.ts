@@ -9,6 +9,10 @@ async function preflight() {
       SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public'`;
     if (tables.length) {
       const expected = ["_prisma_migrations","Admin","AdminSession","Commune","Site","SiteMedia","SiteMilestone"];
+      if (tables.some(t => t.name === "TraditionArticle")) {
+        expected.push("TraditionArticle");
+        if (await db.traditionArticle.count()) throw Error();
+      }
       if (tables.length !== expected.length || tables.some(x => !expected.includes(x.name)) ||
           await db.admin.count() || await db.commune.count()) throw Error();
     }

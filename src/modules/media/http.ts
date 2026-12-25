@@ -1,4 +1,4 @@
-import { deleteInput, invalid, SiteError, uuid } from "../sites/admin-input";
+import { deleteInput, invalid, object, SiteError, uuid } from "../sites/admin-input";
 import { withAdmin } from "../sites/admin-http";
 import { intentInput, mediaPatch } from "./input";
 import { withStorage } from "./r2";
@@ -34,26 +34,33 @@ export async function mediaBody(request: Request): Promise<unknown> {
   } finally { reader.releaseLock(); }
 }
 
-export function mediaRequest(request: Request, mediaId?: string) {
+export function mediaRequest(request: Request, mediaId?: string, tradition?: string) {
   return withAdmin(request, async (db, headers) => {
     const body = await mediaBody(request);
+    const traditionId = tradition === undefined ? undefined : uuid(tradition);
     if (request.method === "POST" && mediaId === undefined) {
-      const input = intentInput(body);
+      const input = traditionId ? traditionIntent(body, traditionId) : intentInput(body);
       const result = await withStorage(storage => issueIntent(db, input, storage));
       return Response.json(result, { status: 201, headers });
     }
     const id = uuid(mediaId);
     if (request.method === "PATCH") {
-      return Response.json(await patchMedia(db, id, mediaPatch(body)), { headers });
+      return Response.json(await patchMedia(db, id, mediaPatch(body), traditionId), { headers });
     }
     deleteInput(body);
     if (request.method === "POST") {
-      return Response.json(await withStorage(storage => completeMedia(db, id, storage)), { headers });
+      return Response.json(await withStorage(storage => completeMedia(db, id, storage, traditionId)), { headers });
     }
     if (request.method === "DELETE") {
-      const result = await withStorage(storage => deleteMedia(db, id, storage));
+      const result = await withStorage(storage => deleteMedia(db, id, storage, traditionId));
       return Response.json(result.body, { status: result.status, headers });
     }
     throw new SiteError(405, "FORBIDDEN", "Phương thức không được hỗ trợ.");
   });
+}
+
+function traditionIntent(body: unknown, traditionId: string) {
+  const fields = object(body, ["fileName", "mediaType", "mimeType", "sizeBytes", "altText"], "body");
+  const { siteId, ...file } = intentInput({ ...fields, siteId: traditionId });
+  return { ...file, traditionId: siteId };
 }

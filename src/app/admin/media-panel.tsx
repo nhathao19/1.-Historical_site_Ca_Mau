@@ -2,14 +2,13 @@ import { useRef, useState, type FormEvent } from "react";
 import { safeMedia } from "@/modules/learning/catalog";
 import { Photo } from "@/modules/learning/photo";
 import { demoKey, localBucket, localMode, localRoot } from "@/modules/media/delivery";
-import { api, detail, media, Problem, problem, sites, type Detail, type Media } from "./client";
+import { api, detail, media as siteMedia, Problem, problem, sites, type Detail, type Media } from "./client";
 
 type Intent = { mediaId: string; method: string; uploadUrl: string; requiredHeaders: Record<string, string> };
 const labels = {
   PENDING: "Chờ xác minh", READY: "Sẵn sàng", FAILED: "Xác minh thất bại", DELETING: "Đang chờ xóa",
 };
 const pending = "Đã ẩn tư liệu. Đang chờ xóa tệp. Thử lại sau ít nhất 6 phút kể từ lúc tạo tệp.";
-const complete = (id: string) => api(media + "/" + id + "/complete", "POST");
 
 export async function putFile(intent: Intent, file: File) {
   const prefix = localRoot + "/s3/" + localBucket + "/";
@@ -31,10 +30,14 @@ export async function putFile(intent: Intent, file: File) {
   }
 }
 
-export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
+export function MediaPanel({ site, tradition = false, busy, lock, onDraft, onRefresh }: {
   onRefresh: (items: Media[]) => void;
-  site: Detail; busy: boolean; lock: (value: boolean) => void; onDraft: (value: boolean) => void;
+  site: Pick<Detail, "id" | "deletedAt" | "media">; tradition?: boolean; busy: boolean; lock: (value: boolean) => void; onDraft: (value: boolean) => void;
 }) {
+  const owner = (tradition ? "/api/admin/traditions" : sites) + "/" + site.id;
+  const media = tradition ? owner + "/media" : siteMedia;
+  const complete = (id: string) => api(media + "/" + id + "/complete", "POST");
+  const latest = async () => tradition ? (await api<{ data: { media: Media[] } }>(owner)).body.data : detail(site.id);
   const drafts = useRef(new Set<string>());
   function draft(id: string, active: boolean) {
     if (active) drafts.current.add(id);
@@ -59,7 +62,7 @@ export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
       setError([failure.message, ...Object.values(failure.fields)].join(" "));
     } finally {
       try {
-        const fresh = (await detail(site.id)).media;
+        const fresh = (await latest()).media;
         onRefresh(fresh);
         // A refresh for one file must not replace an unsaved draft on another.
         setItems(fresh.map(file => drafts.current.has(file.id) ? items.find(m => m.id === file.id) ?? file : file));
@@ -79,7 +82,7 @@ export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
       if (localMode() !== "local") throw new Problem("Tải tệp chỉ khả dụng khi bật R2 cục bộ trong môi trường phát triển.");
       setStatus("Đang chuẩn bị tải tệp…");
       const { body } = await api<{ data: Intent }>(media + "/upload-intents", "POST", {
-        siteId: site.id, fileName: file.name, mimeType: file.type, sizeBytes: file.size,
+        ...(tradition ? {} : { siteId: site.id }), fileName: file.name, mimeType: file.type, sizeBytes: file.size,
         mediaType: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
         altText: String(values.get("altText")).trim() || null,
       });
@@ -97,7 +100,7 @@ export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     void run(async () => {
-      const live = (await detail(site.id)).media.find(m => m.id === item.id);
+      const live = (await latest()).media.find(m => m.id === item.id);
       if (live?.updatedAt !== item.updatedAt) throw new Problem("Tư liệu đã thay đổi. Hãy sao chép nội dung cần giữ trước khi tải lại tư liệu.");
       await api(media + "/" + item.id, "PATCH", {
         altText: String(values.get("altText")).trim() || null, displayOrder: Number(values.get("displayOrder")),
@@ -127,7 +130,7 @@ export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
 
   return <fieldset disabled={busy}>
     {site.deletedAt ? visible.length > 0 && <button onClick={() => run(async () => {
-      const response = await api(sites + "/" + site.id, "DELETE");
+      const response = await api(owner, "DELETE");
       return response.status === 202 ? pending : "Đã xóa các tệp còn lại.";
     })}>Thử xóa lại các tệp</button> : <form onSubmit={upload} onChange={() => draft("upload", true)} className="upload">
       <p className="hint">JPEG, PNG, WebP hoặc video MP4, WebM. Tệp sẽ công khai khi xác minh thành công.</p>
@@ -148,8 +151,8 @@ export function MediaPanel({ site, busy, lock, onDraft, onRefresh }: {
           <strong>{item.type === "IMAGE" ? "Ảnh" : "Video"} {index + 1}</strong>
           <span className={ready ? "badge" : "badge muted"}>{labels[item.status]}</span>
         </div>
-        {url && (item.type === "IMAGE" ? <Photo url={url} alt={item.altText || "Ảnh di tích"}/> :
-          <video controls playsInline preload="metadata" src={url} aria-label={item.altText || "Video di tích"}/>)}
+        {url && (item.type === "IMAGE" ? <Photo url={url} alt={item.altText || "Ảnh tư liệu"}/> :
+          <video controls playsInline preload="metadata" src={url} aria-label={item.altText || "Video tư liệu"}/>)}
         {ready && !url && <p>Chưa có đường dẫn xem trước.</p>}
         {ready && <form onChange={() => draft(item.id, true)} onSubmit={event => update(event, item)}>
           <label>Mô tả thay thế<input name="altText" defaultValue={item.altText ?? ""} maxLength={500}/></label>

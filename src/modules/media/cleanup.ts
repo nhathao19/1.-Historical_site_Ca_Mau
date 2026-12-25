@@ -1,3 +1,4 @@
+import type { Owner } from "./owner";
 import { cleanupDelayMs } from "./storage";
 import type { PrismaClient } from "../../generated/prisma/client";
 
@@ -15,9 +16,10 @@ export function safeCleanupError(value: string | null) {
 }
 
 // Call after committing DELETING. Never hold a database lock during storage I/O.
-export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: ObjectRemoval, mediaId?: string) {
+export async function cleanupMedia(db: PrismaClient, owner: Owner | string, storage?: ObjectRemoval, mediaId?: string) {
   // Removing early would re-enable an unexpired conditional PUT on the same key.
-  const outstanding = { siteId, id: mediaId, objectDeletedAt: null };
+  const scope = typeof owner === "string" ? { siteId: owner } : owner;
+  const outstanding = { ...scope, id: mediaId, objectDeletedAt: null };
   const pending = await db.siteMedia.findMany({
     where: { ...outstanding, status: "DELETING", createdAt: { lte: new Date(Date.now() - cleanupDelayMs) } },
     select: { id: true, objectKey: true },
@@ -29,7 +31,7 @@ export async function cleanupMedia(db: PrismaClient, siteId: string, storage?: O
 
     // A concurrent retry that already confirmed removal must never be overwritten.
     await db.siteMedia.updateMany({
-      where: { id, siteId, objectKey, status: "DELETING", objectDeletedAt: null },
+      where: { id, ...scope, objectKey, status: "DELETING", objectDeletedAt: null },
       data: {
         cleanupAttemptCount: { increment: 1 },
         ...(removed

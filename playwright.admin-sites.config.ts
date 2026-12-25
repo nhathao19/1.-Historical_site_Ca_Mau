@@ -3,7 +3,7 @@ import { targetUrl, testName } from "./scripts/auth-target";
 
 const baseURL = "http://127.0.0.1:43108";
 export default defineConfig({
-  testDir: "tests/admin-sites", testMatch: "session.spec.ts", workers: 1, timeout: 60000,
+  testDir: "tests/admin-sites", testMatch: ["session.spec.ts", "historical-profiles.spec.ts"], workers: 1, timeout: 60000,
   webServer: {
     command: "npm run dev -- --hostname 127.0.0.1 --port 43108",
     url: baseURL, reuseExistingServer: false,

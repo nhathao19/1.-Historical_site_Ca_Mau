@@ -1,5 +1,6 @@
 import Link from "next/link";
 import "./learning.css";
+import navStyles from "./shell-nav.module.css";
 
 const paths = {
   map: "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16",
@@ -16,7 +17,17 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
 
-export function Shell({ children, tradition = false }: { children: React.ReactNode; tradition?: boolean }) {
+export function Shell({
+  children,
+  tradition = false,
+  search = false,
+}: {
+  children: React.ReactNode;
+  tradition?: boolean;
+  search?: boolean;
+}) {
+  const isMap = !tradition && !search;
+  const isSearch = search && !tradition;
   return <div className="learn">
     <a className="skip" href="#noi-dung">Đến nội dung</a>
     <header><div className="frame mast">
@@ -28,8 +39,9 @@ export function Shell({ children, tradition = false }: { children: React.ReactNo
         </svg>
         <span>Giáo dục truyền thống Cà Mau</span>
       </Link>
-      <nav aria-label="Điều hướng chính">
-        <Link aria-current={!tradition ? "page" : undefined} href="/"><Icon name="map"/> Bản đồ di tích</Link>
+      <nav aria-label="Điều hướng chính" className={navStyles.nav}>
+        <Link aria-current={isMap ? "page" : undefined} href="/"><Icon name="map"/> Bản đồ di tích</Link>
+        <Link aria-current={isSearch ? "page" : undefined} href="/tim-kiem"><Icon name="search"/> Tìm di tích</Link>
         <Link aria-current={tradition ? "page" : undefined} href="/truyen-thong"><Icon name="book"/> Truyền thống</Link>
       </nav>
     </div></header>
