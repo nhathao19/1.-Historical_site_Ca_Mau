@@ -1,3 +1,4 @@
+import { Traditions } from "./traditions";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/modules/auth/runtime";
@@ -5,9 +6,10 @@ import { AuthForm } from "./auth-form";
 import { Dashboard } from "./dashboard";
 import "./dashboard.css";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await currentAdmin();
   if (!session) redirect("/admin/login");
+  const traditions = (await searchParams).tab === "traditions";
   return <div className="office">
     <a className="jump" href="#workspace">Đến nội dung</a>
     <header><div className="wrap">
@@ -19,9 +21,10 @@ export default async function AdminPage() {
         </svg>
         <span>Di tích lịch sử Cà Mau</span><h1>Quản trị</h1>
       </div>
+      <Link href={traditions ? "/admin" : "/admin?tab=traditions"}>{traditions ? "Quản lý di tích" : "Chuyên đề truyền thống"}</Link>
       <Link href="/" target="_blank" rel="noopener noreferrer">Xem trang công khai ↗</Link>
       <AuthForm operation="logout" expiresAt={session.expiresAt.getTime()} />
     </div></header>
-    <main id="workspace" className="wrap"><Dashboard/></main>
+    <main id="workspace" className="wrap">{traditions ? <Traditions/> : <Dashboard/>}</main>
   </div>;
 }

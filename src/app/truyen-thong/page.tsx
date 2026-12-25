@@ -1,51 +1,52 @@
 import Link from "next/link";
-import { Landscape, Shell } from "@/modules/learning/shell";
+import { Shell, Icon } from "@/modules/learning/shell";
+import { Story } from "@/modules/learning/story";
+import { originals } from "@/modules/traditions/content";
+import { readings } from "@/modules/traditions/service";
+import { createClient } from "@/server/persistence/prisma";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Truyền thống lực lượng vũ trang tỉnh Cà Mau" };
 
-export default function Tradition() {
+const shared = globalThis as typeof globalThis & { communeDb?: ReturnType<typeof createClient> };
+
+const sourceNames = new Map(originals.flatMap(o => o.sources).map((url,i) => [url, [
+  "Báo Cà Mau · 23/8/2026", "Cổng Thông tin điện tử Chính phủ · 24/6/2025",
+  "Thông tấn xã Việt Nam · 24/01/2022", "Báo Quân đội nhân dân · 30/09/2026",
+][i]]));
+
+export default async function Tradition() {
+  const url = process.env.DATABASE_URL;
+  const db = url ? shared.communeDb ??= createClient(url) : undefined;
+  const all = await readings(db).catch(() => readings());
+  const live = all.filter(a => !a.removed);
   return <Shell tradition>
-    <article className="article tradition" id="llvt-ca-mau">
-      <div className="date">Ngày truyền thống · 23/8/1945</div>
-      <h1>Truyền thống lực lượng vũ trang tỉnh <em>Cà Mau</em></h1>
-      <p>Ngày 23/8/1945, trong cuộc Tổng khởi nghĩa Tháng Tám, các đơn vị vũ trang tiền thân đã cùng
-        nhân dân Cà Mau đứng lên giành chính quyền. Ngày ấy trở thành Ngày truyền thống của lực lượng
-        vũ trang tỉnh.</p>
-      <blockquote>
-        <strong>16 chữ vàng</strong>
-        <span>Trung thành - Anh dũng,</span>{" "}<span>Đoàn kết - Sáng tạo,</span>
-        <br/> <span>Bám dân - Lập cứ,</span>{" "}<span>Vững chắc - Quyết thắng</span>
-      </blockquote>
-      <h2>Gắn bó với nhân dân</h2>
-      <p>Trong quá trình hợp nhất hai tỉnh Bạc Liêu và Cà Mau năm 2025, Quân khu 9 công bố quyết định
-        sáp nhập, tổ chức lại Bộ Chỉ huy Quân sự cấp tỉnh vào ngày 24/6/2025.
-        Sau hợp nhất, cán bộ, chiến sĩ từ hai địa phương cùng tiếp nối truyền thống đoàn kết, bám dân.</p>
-      <p>Qua những dịp Tết quân dân và phong trào xóa nhà tạm, cán bộ, chiến sĩ cùng người dân
-        chăm lo cho các gia đình có hoàn cảnh khó khăn. Bên cạnh công tác dân vận, các hoạt động
-        đền ơn đáp nghĩa là cách thế hệ hôm nay tri ân những người đã hy sinh cho quê hương.</p>
-      <footer>
-        <div><strong>Nguồn tư liệu</strong>
-          <a href="https://baocamau.vn/luc-luong-vu-trang-tinh-ca-mau-viet-tiep-ban-hung-ca-trong-ky-nguyen-moi-a131798.html">Bài viết của Chỉ huy trưởng Bộ CHQS tỉnh · Báo Cà Mau, 23/8/2026</a>
-          <a href="https://xaydungchinhsach.chinhphu.vn/cong-bo-quyet-dinh-doi-voi-cac-don-vi-thuoc-quan-khu-9-119250624165945061.htm">Lễ công bố quyết định · Cổng Thông tin điện tử Chính phủ, 24/6/2025</a>
-        </div>
-        <Landscape/>
-      </footer>
-    </article>
-    <article className="article tradition unitArticle" id="trung-doan-896">
-      <div className="date">Tư liệu truyền thống đơn vị</div>
-      <h2>Trung đoàn Bộ binh 896</h2>
-      <p>Tư liệu của Thông tấn xã Việt Nam ngày 24/01/2022 ghi nhận truyền thống của Tiểu đoàn U Minh 2
-        gắn với Trung đoàn 896, lực lượng vũ trang tỉnh Cà Mau. Danh hiệu hai lần Anh hùng Lực lượng vũ trang
-        nhân dân là của Tiểu đoàn U Minh 2.</p>
-      <p>Tháng 9/2026, Báo Quân đội nhân dân ghi nhận cán bộ, chiến sĩ Trung đoàn giúp người dân thu hoạch lúa
-        bị ngập. Đây là câu chuyện về tinh thần trách nhiệm, đoàn kết và tương trợ cộng đồng.</p>
-      <p>Người học có thể tìm hiểu thêm tại <Link className="textBtn" href="/di-tich/tuong-bia-tri-an-tieu-doan-u-minh-2">Tượng bia tri ân Tiểu đoàn U Minh 2</Link>.</p>
-      <div className="value"><h2>Bài học truyền thống</h2><p>Biết ơn các thế hệ đi trước, sống có trách nhiệm và sẵn sàng giúp đỡ cộng đồng.</p></div>
-      <footer><div><strong>Nguồn tư liệu</strong>
-        <a href="https://nvsk.vnanet.vn/chu-tich-quoc-hoi-vuong-dinh-hue-tham-chuc-tet-tai-tieu-doan-u-minh-2-tinh-ca-mau-8-120960.vna">Thông tấn xã Việt Nam · 24/01/2022</a>
-        <a href="https://www.qdnd.vn/nuoi-duong-van-hoa-bo-doi-cu-ho/trung-doan-bo-binh-896-ca-mau-dam-minh-cuu-lua-giua-dong-ngap-nuoc-1058811">Báo Quân đội nhân dân · 30/09/2026</a>
-      </div></footer>
-      <Link className="textBtn" href="/?xa=phuong-tan-thanh">Về bản đồ phường Tân Thành</Link>
-    </article>
+    <nav className="editionIndex" aria-label="Mục lục chuyên đề">
+      <strong>Chuyên đề</strong>
+      {live.map(a => <a key={a.slug} href={"#" + a.slug}>{a.title}</a>)}
+    </nav>
+    {all.map(a => {
+      if (a.removed) return ["llvt-ca-mau","trung-doan-896"].includes(a.slug) ?
+        <p className="retired" key={a.slug} id={a.slug}>Chuyên đề này đã ngừng đăng.</p> : null;
+      const i = live.indexOf(a);
+      const Title = i ? "h2" : "h1";
+      const next = live[i+1];
+      return <article className="article story tradition" key={a.slug} id={a.slug}>
+        <Story {...a} tradition heading={<div>
+          <div className="folio">Truyền thống Cà Mau · {String(i+1).padStart(2, "0")}</div>
+          <Title>{a.title.replace(/Cà Mau$/, "Cà\u00a0Mau")}</Title>
+        </div>}>
+          {a.slug === "trung-doan-896" && <Link className="readNext" href="/di-tich/tuong-bia-tri-an-tieu-doan-u-minh-2">
+            <span>Tìm hiểu thêm</span>Tượng bia tri ân Tiểu đoàn U Minh 2 <Icon name="next"/>
+          </Link>}
+          <footer><div><strong>Nguồn tư liệu</strong>
+            {a.sources.map((source,n) => <a key={source} href={source} target="_blank" rel="noopener noreferrer">
+              {n+1}. {sourceNames.get(source) ?? new URL(source).hostname} ↗
+            </a>)}
+          </div></footer>
+        </Story>
+        {next && <a className="readNext" href={"#" + next.slug}><span>Đọc tiếp</span>{next.title}<Icon name="next"/></a>}
+      </article>;
+    })}
   </Shell>;
 }

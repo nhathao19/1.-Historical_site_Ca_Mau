@@ -33,11 +33,14 @@ export function SiteReader({ slug }: { slug: string }) {
 
   return <article className="article story">
     <Link href={"/?xa=" + encodeURIComponent(site.commune.slug)} className="textBtn"><Icon name="back"/> {site.commune.name}</Link>
-    <h1>{site.name}</h1>
-    {site.address && <p className="address"><Icon name="pin"/>{site.address}</p>}
-    <Story title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
+    <Story heading={<div>
+      <div className="folio">Hồ sơ di tích</div>
+      <h1>{site.name}</h1>
+      {site.address && <p className="address"><Icon name="pin"/>{site.address}</p>}
+    </div>} title={site.name} lead={site.introduction} article={site.article} media={site.media} milestones={site.milestones}>
       {site.educationalValue && <Education value={site.educationalValue}/>}
     </Story>
+    <Link className="readNext" href="/truyen-thong"><span>Đọc tiếp</span>Truyền thống Cà Mau <Icon name="next"/></Link>
   </article>;
 }
 
