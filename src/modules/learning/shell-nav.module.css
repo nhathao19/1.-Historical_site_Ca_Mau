@@ -2,8 +2,22 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1279px) {
   .nav {
-    column-gap: 20px;
+    column-gap: 14px;
+  }
+
+  .nav a {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 1099px) {
+  .nav {
+    column-gap: 11px;
+  }
+
+  .nav a {
+    font-size: 12.5px;
   }
 }
