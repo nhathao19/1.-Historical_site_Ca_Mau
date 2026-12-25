@@ -4,15 +4,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BoundaryMap } from "./boundary-map";
-import { catalog, fold, Mismatch, read, type Catalog, type Commune, type SiteList } from "./catalog";
+import { catalog, fold, Mismatch, Missing, read, type Catalog, type Commune, type SiteList } from "./catalog";
 import { Icon } from "./shell";
 import { Photo } from "./photo";
 import { hasTraditionReadings } from "./map-labels";
 import { EXPLORER_TIMEOUT_MS, RequestTimeoutError, withRequestDeadline } from "./request-deadline";
+import refreshStyles from "./explorer-refresh.module.css";
 
 export function Explorer() {
   const [data, setData] = useState<Catalog>();
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+  const [revision, setRevision] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const slug = useSearchParams().get("xa");
   const [query, setQuery] = useState("");
@@ -20,16 +24,50 @@ export function Explorer() {
   const panel = useRef<HTMLElement>(null);
   const status = useRef<HTMLElement>(null);
   const pendingFocus = useRef<"panel" | "search" | null>(null);
+  const refreshingRef = useRef(false);
+  const isRefreshRef = useRef(false);
+  const refreshBtnRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const controller = new AbortController();
+    const isRefresh = isRefreshRef.current;
     withRequestDeadline(controller.signal, EXPLORER_TIMEOUT_MS, signal => catalog(signal)).then(result => {
-      if (!controller.signal.aborted) setData(result);
+      if (controller.signal.aborted) return;
+      setData(result);
+      setError("");
+      setRefreshError("");
+      if (isRefresh) {
+        setRevision(n => n + 1);
+        requestAnimationFrame(() => refreshBtnRef.current?.focus({ preventScroll: true }));
+      }
+      setRefreshing(false);
+      refreshingRef.current = false;
+      isRefreshRef.current = false;
     }).catch(err => {
-      if (!controller.signal.aborted) setError(err instanceof Mismatch
-        ? "Địa giới và danh sách xã, phường không khớp. Tạm dừng tra cứu để tránh nhầm địa bàn."
-        : err instanceof RequestTimeoutError
-          ? "Quá thời gian tải bản đồ và danh sách xã, phường. Hãy thử lại."
-          : "Không thể tải bản đồ và danh sách xã, phường. Hãy kiểm tra kết nối.");
+      if (controller.signal.aborted) return;
+      if (err instanceof Mismatch) {
+        setData(undefined);
+        setRefreshError("");
+        setError("Địa giới và danh sách xã, phường không khớp. Tạm dừng tra cứu để tránh nhầm địa bàn.");
+      } else if (isRefresh) {
+        setRefreshError(
+          err instanceof RequestTimeoutError
+            ? "Quá thời gian làm mới dữ liệu. Đang giữ dữ liệu cũ chưa cập nhật."
+            : err instanceof Missing
+              ? "Không tìm thấy dữ liệu bản đồ hoặc danh sách xã, phường (404). Đang giữ dữ liệu cũ chưa cập nhật."
+              : "Không thể làm mới dữ liệu. Đang giữ dữ liệu cũ chưa cập nhật.",
+        );
+      } else {
+        setError(
+          err instanceof RequestTimeoutError
+            ? "Quá thời gian tải bản đồ và danh sách xã, phường. Hãy thử lại."
+            : err instanceof Missing
+              ? "Không tìm thấy dữ liệu bản đồ hoặc danh sách xã, phường (404). Hãy thử lại."
+              : "Không thể tải bản đồ và danh sách xã, phường. Hãy kiểm tra kết nối.",
+        );
+      }
+      setRefreshing(false);
+      refreshingRef.current = false;
+      isRefreshRef.current = false;
     });
     return () => controller.abort();
   }, [attempt]);
@@ -70,10 +108,38 @@ export function Explorer() {
     }
     pendingFocus.current = row ? "panel" : "search";
   }
+  function handleRefresh() {
+    if (refreshingRef.current || refreshing) return;
+    refreshingRef.current = true;
+    isRefreshRef.current = true;
+    setRefreshing(true);
+    setRefreshError("");
+    setAttempt(n => n + 1);
+  }
   return <div className="workspace">
     <BoundaryMap data={data} current={current} choose={choose}/>
-    <section ref={panel} className="panel" aria-label={current?.name ?? "Danh sách xã, phường"} tabIndex={-1}>
-      {current ? <SitePanel key={current.id} row={current} back={() => choose()}/> : <>
+    <section ref={panel} className="panel" aria-label={current?.name ?? "Danh sách xã, phường"} aria-busy={refreshing || undefined} tabIndex={-1}>
+      <div className={refreshStyles.bar}>
+        <button
+          ref={refreshBtnRef}
+          type="button"
+          className={refreshStyles.button}
+          disabled={refreshing}
+          aria-busy={refreshing || undefined}
+          onClick={handleRefresh}
+        >
+          {refreshing ? "Đang làm mới…" : "Làm mới dữ liệu"}
+        </button>
+        {refreshError && <p className={refreshStyles.notice} role="status">
+          {refreshError}
+          <button type="button" className={refreshStyles.retryBtn} onClick={handleRefresh}>Thử lại</button>
+        </p>}
+      </div>
+      {slug && !current && <div className={refreshStyles.missingSlug} role="status">
+        <span>Không tìm thấy xã, phường đang chọn trong dữ liệu hiện tại.</span>
+        <button type="button" className="textBtn" onClick={() => choose()}>Về danh sách tất cả xã, phường</button>
+      </div>}
+      {current ? <SitePanel key={`${current.id}:${revision}`} row={current} back={() => choose()}/> : <>
         <div className="panelHead">
           <h2>Danh sách xã, phường</h2>
           <label className="search"><Icon name="search"/>
@@ -118,9 +184,13 @@ function SitePanel({ row, back }: { row: Commune; back: () => void }) {
         setPhase("done");
       }).catch(err => {
         if (controller.signal.aborted) return;
-        setErrorText(err instanceof RequestTimeoutError
-          ? "Quá thời gian tải danh sách di tích. Hãy thử lại."
-          : "Không thể tải danh sách di tích.");
+        setErrorText(
+          err instanceof RequestTimeoutError
+            ? "Quá thời gian tải danh sách di tích. Hãy thử lại."
+            : err instanceof Missing
+              ? "Không tìm thấy dữ liệu di tích của xã, phường này (404)."
+              : "Không thể tải danh sách di tích.",
+        );
         setPhase("error");
       });
     return () => controller.abort();
